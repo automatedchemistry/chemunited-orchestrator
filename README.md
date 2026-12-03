@@ -14,7 +14,7 @@ A platform for designing, simulating, and executing chemical process workflows o
 
 Download `windows_installer.bat` from the [latest release](https://github.com/automatedchemistry/chemunited-orchestrator/releases/latest) and double-click it.
 
-- **Windows only** (the desktop app is a PyQt5 GUI)
+- **Windows only** (the desktop app is a PySide6 GUI)
 - Installs Python and ChemUnited into your own user folder — **no admin rights needed**
 - Adds a "ChemUnited" shortcut to your Desktop
 - Re-running it later upgrades to the latest release

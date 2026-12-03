@@ -23,7 +23,7 @@ design are needed.
 - 📈 **Timeline Monitoring**: See process evolution and status updates at every stage.
 - 🧬 **FlowChem Integration**: Deep integration with [FlowChem](https://github.com/cambiegroup/flowchem)
 to control physical hardware.
-- 💡 **Modular Architecture**: Built using PyQt with pluggable component support.
+- 💡 **Modular Architecture**: Built using PySide6 with pluggable component support.
 
 ---
 

@@ -1,35 +1,32 @@
 from typing import override
 
-from PyQt5.QtCore import QFile, Qt, QTextStream, QTimer
-from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QApplication, QHBoxLayout, QStackedWidget, QWidget
-from qfluentwidgets import (
-    FluentIcon,
-    NavigationInterface,
-    NavigationItemPosition,
-    isDarkTheme,
-    qrouter,
-)
-from qframelesswindow import FramelessWindow, StandardTitleBar
+from PySide6.QtCore import QFile, QTextStream, QTimer
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QStackedWidget, QWidget
 
 from chemunited.shared.enums import WindowCategory
 from chemunited.shared.widgets.app_theme import (
     apply_app_palette,
-    apply_titlebar_theme,
+    apply_native_titlebar_theme,
 )
 from chemunited.shared.widgets.busy_status import BusyStatusController
 from chemunited.shared.widgets.loggings_widget import FrameLoggings
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    NavigationInterface,
+    NavigationItemPosition,
+    isDarkTheme,
+)
 
 _ICON_PATH = ":/icons/icons/chemunited.ico"
 
 
-class WindowBase(FramelessWindow):
+class WindowBase(QWidget):
     QSS_FILE: str = ""
     TITLE: str = ""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setTitleBar(StandardTitleBar(self))
 
         self.hBoxLayout = QHBoxLayout(self)
         self.navigationInterface = NavigationInterface(self, showMenuButton=True)
@@ -51,19 +48,13 @@ class WindowBase(FramelessWindow):
     def initLayout(self):
         """Initialize the layout"""
         self.hBoxLayout.setSpacing(0)
-        self.hBoxLayout.setContentsMargins(0, self.titleBar.height(), 0, 0)
+        self.hBoxLayout.setContentsMargins(0, 0, 0, 0)
         self.hBoxLayout.addWidget(self.navigationInterface)
         self.hBoxLayout.addWidget(self.stackWidget)
         self.hBoxLayout.setStretchFactor(self.stackWidget, 1)
 
-        self.titleBar.raise_()
-        self.navigationInterface.displayModeChanged.connect(self.titleBar.raise_)  # type: ignore[attr-defined]
-
     def initNavigation(self):
         """Initialize the navigation interface"""
-        # enable acrylic effect
-        # self.navigationInterface.setAcrylicEnabled(True)
-
         # set the maximum width
         self.navigationInterface.setExpandWidth(300)
 
@@ -74,11 +65,9 @@ class WindowBase(FramelessWindow):
         """Initialize the window"""
         self.setWindowIcon(QIcon(_ICON_PATH))
         self.setWindowTitle(self.TITLE)
-        self.titleBar.setAttribute(Qt.WA_StyledBackground)  # type: ignore[attr-defined]
 
     def showEvent(self, event):
         super().showEvent(event)
-        self.titleBar.iconLabel.setPixmap(QIcon(_ICON_PATH).pixmap(20, 20))
 
     def addSubInterface(
         self,
@@ -120,9 +109,8 @@ class WindowBase(FramelessWindow):
         else:
             print(f"Failed to open QSS file: {path}")
 
-        # The frameless title bar does not follow the app-wide stylesheet;
-        # recolor its label and buttons to match the current background.
-        apply_titlebar_theme(self.titleBar)
+        # Match the native Windows title bar to the selected application theme.
+        apply_native_titlebar_theme(self)
 
     def switchTo(self, widget):
         """Switch to the given widget"""
@@ -133,14 +121,10 @@ class WindowBase(FramelessWindow):
         widget = self.stackWidget.widget(index)
         if widget:
             self.navigationInterface.setCurrentItem(widget.objectName())
-            qrouter.push(self.stackWidget, widget.objectName())
 
     def resizeEvent(self, e):
         """Handle resize event"""
         super().resizeEvent(e)
-        self.titleBar.move(46, 0)
-        self.titleBar.resize(self.width() - 46, self.titleBar.height())
-        self.titleBar.raise_()
         self._busy_status.reposition()
 
     def setTheme(self):
@@ -184,7 +168,7 @@ class MainWindowBase(WindowBase):
 
         self.addSubInterface(
             self.FrameLoggings,
-            FluentIcon.MESSAGE,
+            AppIcon.MESSAGE,
             "Loggings Console",
             NavigationItemPosition.BOTTOM,
             tooltip="View log messages and application events",
@@ -195,9 +179,13 @@ class MainWindowBase(WindowBase):
         """Initialize the window"""
         super().initWindow()
         self.resize(900, 700)
-        desktop = QApplication.desktop().availableGeometry()  # type: ignore[union-attr]
+        screen = QApplication.primaryScreen()
+        desktop = screen.availableGeometry() if screen else self.rect()
         w, h = desktop.width(), desktop.height()
-        self.move(w // 2 - self.width() // 2, h // 2 - self.height() // 2)
+        self.move(
+            desktop.x() + w // 2 - self.width() // 2,
+            desktop.y() + h // 2 - self.height() // 2,
+        )
 
 
 if __name__ == "__main__":
@@ -207,4 +195,4 @@ if __name__ == "__main__":
     window = MainWindowBase()
     window.buildUi()
     window.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

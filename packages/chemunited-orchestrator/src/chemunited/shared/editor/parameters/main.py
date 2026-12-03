@@ -12,16 +12,9 @@ from loguru import logger
 from pydantic.config import JsonDict
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefinedType
-from PyQt5.QtCore import QIODevice, QSaveFile
-from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
-from qfluentwidgets import (
-    CheckBox,
-    FluentIcon,
-    InfoBar,
-    InfoBarPosition,
-    NavigationInterface,
-)
+from PySide6.QtCore import QIODevice, QSaveFile
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
 
 from chemunited.shared.editor.parameters.list import ParameterListWidget
 from chemunited.shared.icon import OrchestratorIcon
@@ -35,6 +28,13 @@ from chemunited.shared.widgets.base_mode_editor.cards.builder_models import (
     ListVariableBuildMode,
     PhysicalQuantitiesMode,
     StringVariableBuildMode,
+)
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    CheckBox,
+    InfoBar,
+    InfoBarPosition,
+    NavigationInterface,
 )
 from chemunited.utils.files import load_class
 from chemunited_quantities import ChemQuantityValidator, ChemUnitQuantity
@@ -319,7 +319,7 @@ class MainParametersEditor(ThemedChromeMixin, QMainWindow):
         layout.addWidget(self.navigationInterface)
         outer.addWidget(content, stretch=1)
 
-        self.param_list.setFrameShape(QFrame.NoFrame)
+        self.param_list.setFrameShape(QFrame.Shape.NoFrame)
 
     def _init_navigation(self) -> None:
         self.navigationInterface.addItemHeader("NUMERIC")
@@ -333,7 +333,7 @@ class MainParametersEditor(ThemedChromeMixin, QMainWindow):
         )
         self.navigationInterface.addItem(
             routeKey="New float variable",
-            icon=FluentIcon.SKIP_BACK,
+            icon=AppIcon.SKIP_BACK,
             text="New float variable",
             onClick=partial(self._add_card, FloatVariableBuildMode()),
             selectable=False,
@@ -518,7 +518,7 @@ class MainParametersEditor(ThemedChromeMixin, QMainWindow):
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     window = MainParametersEditor(

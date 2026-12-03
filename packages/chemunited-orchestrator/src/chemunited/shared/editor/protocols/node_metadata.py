@@ -1,5 +1,6 @@
-from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
-from qfluentwidgets import CaptionLabel, LineEdit, isDarkTheme
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import CaptionLabel, LineEdit, isDarkTheme
 
 
 class NodeMetadataEditor(QWidget):

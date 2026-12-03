@@ -31,11 +31,11 @@ def test_bool_card_uses_custom_switch_text(qtbot: QtBot) -> None:
 
     card.set_value(True)
     assert card._switch.getOnText() == "Position 1"
-    assert card._switch.getText() == "Position 1"
+    assert card._switch.text() == "Position 1"
 
     card.set_value(False)
     assert card._switch.getOffText() == "Position 2"
-    assert card._switch.getText() == "Position 2"
+    assert card._switch.text() == "Position 2"
 
 
 def test_bool_card_overrides_can_customize_switch_text(qtbot: QtBot) -> None:
@@ -48,10 +48,10 @@ def test_bool_card_overrides_can_customize_switch_text(qtbot: QtBot) -> None:
     qtbot.addWidget(card)
 
     card.set_value(True)
-    assert card._switch.getText() == "Open"
+    assert card._switch.text() == "Open"
 
     card.set_value(False)
-    assert card._switch.getText() == "Closed"
+    assert card._switch.text() == "Closed"
 
 
 def test_bool_build_mode_round_trips_custom_switch_text() -> None:

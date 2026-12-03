@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import math
+from typing import cast
 
-from PyQt5.QtWidgets import QWidget
-from qfluentwidgets import DoubleSpinBox
+from PySide6.QtWidgets import QWidget
+
+from chemunited.shared.widgets.qt_widgets import DoubleSpinBox
 
 from .base_card import BaseFieldCard
 
@@ -62,10 +64,10 @@ class FloatFieldCard(BaseFieldCard):
             return True
 
         for constraint in self._field_info.metadata or []:
-            if isinstance(constraint, Ge) and value < constraint.ge:
+            if isinstance(constraint, Ge) and value < cast(float, constraint.ge):
                 self._set_error(f"Value must be \u2265 {constraint.ge}")
                 return False
-            if isinstance(constraint, Le) and value > constraint.le:
+            if isinstance(constraint, Le) and value > cast(float, constraint.le):
                 self._set_error(f"Value must be \u2264 {constraint.le}")
                 return False
 

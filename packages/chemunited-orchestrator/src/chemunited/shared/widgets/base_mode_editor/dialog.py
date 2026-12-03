@@ -1,16 +1,15 @@
 from collections.abc import Mapping
 
 from pydantic import BaseModel
-from PyQt5.QtWidgets import QVBoxLayout
-from qfluentwidgets import BodyLabel
-from qframelesswindow import FramelessDialog
+from PySide6.QtWidgets import QDialog, QVBoxLayout
 
 from chemunited.shared.widgets.app_theme import ThemedChromeMixin
+from chemunited.shared.widgets.qt_widgets import BodyLabel
 
 from .editor_widget import BaseModeEditorWidget
 
 
-class BaseModeDialog(ThemedChromeMixin, FramelessDialog):
+class BaseModeDialog(ThemedChromeMixin, QDialog):
     def __init__(
         self,
         model_class: type[BaseModel],
@@ -23,7 +22,7 @@ class BaseModeDialog(ThemedChromeMixin, FramelessDialog):
     ):
         super().__init__(parent=parent)
         self.setWindowTitle(title or model_class.__name__)
-        self.setResizeEnabled(True)
+        self.setSizeGripEnabled(True)
         self.resize(560, 640)
 
         self.editor_widget = BaseModeEditorWidget(
@@ -38,7 +37,7 @@ class BaseModeDialog(ThemedChromeMixin, FramelessDialog):
         self._result_instance: BaseModel | None = None
 
         self.vBoxLayout = QVBoxLayout(self)
-        self.vBoxLayout.setContentsMargins(16, self.titleBar.height() + 16, 16, 16)
+        self.vBoxLayout.setContentsMargins(16, 16, 16, 16)
         self.vBoxLayout.setSpacing(12)
 
         if content:

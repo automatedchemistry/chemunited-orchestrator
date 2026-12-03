@@ -1,9 +1,9 @@
 from typing import Callable
 
-from PyQt5.QtCore import QPointF, QRectF, Qt
-from PyQt5.QtGui import QColor, QFont, QFontMetrics, QPainterPath, QPen
-from PyQt5.QtSvg import QSvgRenderer
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainterPath, QPen
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import (
     QGraphicsDropShadowEffect,
     QGraphicsItem,
     QGraphicsItemGroup,
@@ -11,10 +11,10 @@ from PyQt5.QtWidgets import (
     QGraphicsProxyWidget,
     QGraphicsTextItem,
 )
-from qfluentwidgets import isDarkTheme
 
 from chemunited.shared.enums.protocols_enum import ProtocolBlock
 from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import isDarkTheme
 
 from .access_point import WorkflowAccessPoints
 from .status_bar import WorkflowStatusBar

@@ -1,13 +1,14 @@
 from typing import Any
 
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
-from qfluentwidgets import FluentIconBase, SegmentedWidget
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import IconBase, SegmentedWidget
 
 
 class SegmentWindow(QWidget):
-    current_widget_changed = pyqtSignal(str)
+    current_widget_changed = Signal(str)
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -28,7 +29,7 @@ class SegmentWindow(QWidget):
         widget: QWidget,
         objectName: str,
         text: str,
-        icon: str | QIcon | FluentIconBase | None = None,
+        icon: str | QIcon | IconBase | None = None,
         onClick: Any = None,
     ):
         widget.setObjectName(objectName)
@@ -46,4 +47,6 @@ class SegmentWindow(QWidget):
     def _emit_current_widget_name(self, index: int) -> None:
         widget = self.stackedWidget.widget(index)
         if widget is not None:
+            if widget.objectName() in self.pivot.items:
+                self.pivot.setCurrentItem(widget.objectName())
             self.current_widget_changed.emit(widget.objectName())  # type: ignore[attr-defined]

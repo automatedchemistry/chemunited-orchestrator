@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import QVBoxLayout, QWidget
-from qfluentwidgets import (
-    FluentIcon,
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     InfoBar,
     InfoBarPosition,
     ListWidget,
@@ -11,7 +12,6 @@ from qfluentwidgets import (
     PushButton,
     StrongBodyLabel,
 )
-
 from chemunited_core.compounds import COMPOUNDS
 
 from .model import ReactionDefinition
@@ -19,7 +19,7 @@ from .reaction_dialog import ReactionDialog
 
 
 class ReactionList(QWidget):
-    reactions_changed = pyqtSignal()
+    reactions_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -36,11 +36,11 @@ class ReactionList(QWidget):
         self.list_widget.setAlternatingRowColors(True)
         layout.addWidget(self.list_widget, stretch=1)
 
-        self.remove_button = PushButton(FluentIcon.DELETE, "Remove selected", self)
+        self.remove_button = PushButton(AppIcon.DELETE, "Remove selected", self)
         self.remove_button.setEnabled(False)
         layout.addWidget(self.remove_button, alignment=Qt.AlignLeft)  # type: ignore[arg-type, attr-defined]
 
-        self.add_button = PrimaryPushButton(FluentIcon.ADD, "Add reaction", self)
+        self.add_button = PrimaryPushButton(AppIcon.ADD, "Add reaction", self)
         layout.addWidget(self.add_button, alignment=Qt.AlignLeft)  # type: ignore[arg-type, attr-defined]
 
     def _connect_signals(self) -> None:
@@ -86,7 +86,7 @@ class ReactionList(QWidget):
             return
 
         dialog = ReactionDialog(targets, species, parent=self.window())
-        if not dialog.exec_():
+        if not dialog.exec():
             return
         reaction = dialog.get_result_instance()
         if reaction is None:

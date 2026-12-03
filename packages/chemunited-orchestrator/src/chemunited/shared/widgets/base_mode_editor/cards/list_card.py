@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import typing
 
-from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
-from qfluentwidgets import (
-    FluentIcon,
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     LineEdit,
     PrimaryPushButton,
     TransparentToolButton,
@@ -63,7 +64,7 @@ class ListFieldCard(BaseFieldCard):
         edit.setText(str(value) if value else "")
         edit.textChanged.connect(lambda _: self._clear_error())
 
-        del_btn = TransparentToolButton(FluentIcon.DELETE)
+        del_btn = TransparentToolButton(AppIcon.DELETE)
         del_btn.clicked.connect(lambda: self._remove_row(row_widget, edit))
 
         row_layout.addWidget(edit)

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from PyQt5.QtWidgets import QWidget
-from qfluentwidgets import LineEdit
+from PySide6.QtWidgets import QWidget
+
+from chemunited.shared.widgets.qt_widgets import LineEdit
 
 from .base_card import BaseFieldCard
 

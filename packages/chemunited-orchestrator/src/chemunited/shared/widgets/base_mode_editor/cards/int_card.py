@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from PyQt5.QtWidgets import QWidget
-from qfluentwidgets import SpinBox
+from typing import cast
+
+from PySide6.QtWidgets import QWidget
+
+from chemunited.shared.widgets.qt_widgets import SpinBox
 
 from .base_card import BaseFieldCard
 
@@ -54,10 +57,10 @@ class IntFieldCard(BaseFieldCard):
             return True
 
         for constraint in self._field_info.metadata or []:
-            if isinstance(constraint, Ge) and value < constraint.ge:
+            if isinstance(constraint, Ge) and value < cast(int, constraint.ge):
                 self._set_error(f"Value must be \u2265 {constraint.ge}")
                 return False
-            if isinstance(constraint, Le) and value > constraint.le:
+            if isinstance(constraint, Le) and value > cast(int, constraint.le):
                 self._set_error(f"Value must be \u2264 {constraint.le}")
                 return False
 

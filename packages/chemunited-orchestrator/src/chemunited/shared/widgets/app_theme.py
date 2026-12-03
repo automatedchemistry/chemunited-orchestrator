@@ -1,33 +1,4 @@
-"""Application-wide theme plumbing for ChemUnited.
-
-Built on qfluentwidgets' own mechanism:
-
-- ``qconfig.themeMode`` holds the persisted mode (``Theme.AUTO``, ``LIGHT``
-  or ``DARK``); ``Theme.AUTO`` resolves to the Windows system theme via
-  darkdetect.
-- ``setTheme(theme, save=True)`` persists the mode and emits
-  ``qconfig.themeChangedFinished`` once the library stylesheets are updated.
-- The library never loads a config file by itself, and nothing in the app
-  ever called ``setTheme`` — so this module owns that wiring.
-
-Responsibilities:
-
-- ``init_theme()``: load the persisted config (project-managed JSON), apply
-  the saved mode (first run: ``AUTO``), and hook the global broadcast so
-  that every later change re-applies across open windows.
-- ``set_theme_mode()``: apply and persist a manual override.
-- ``apply_app_palette()``: swap the application palette, which paints the
-  window background and plain Qt widgets (lists, line edits, separators).
-- ``apply_theme_change()``: the broadcast — re-applies window-level QSS
-  (``setQss`` on our window bases), schedules repaints for widgets that
-  derive their colors from ``isDarkTheme()`` at paint time, and calls
-  opt-in observers.
-- ``register_theme_observer()``: opt-in hook for widgets that bake theme
-  decisions into their *content* at construction time and therefore must
-  rebuild it on a change (Monaco editor pages, the loggings HTML, ...).
-  Observers are held weakly; widgets that are destroyed are pruned at the
-  next broadcast, and nothing keeps them alive.
-"""
+"""Application-wide palette, saved theme, and theme observers for native Qt."""
 
 from __future__ import annotations
 
@@ -37,10 +8,16 @@ from pathlib import Path
 from typing import Callable
 from weakref import WeakMethod
 
-from PyQt5.QtGui import QColor, QPalette
-from PyQt5.QtWidgets import QApplication, QWidget
-from qfluentwidgets import Theme, isDarkTheme, qconfig, themeColor
-from qfluentwidgets.common.style_sheet import setTheme
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication, QWidget
+
+from chemunited.shared.widgets.qt_widgets import (
+    Theme,
+    isDarkTheme,
+    qconfig,
+    setTheme,
+    themeColor,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,9 +50,13 @@ def _config_path() -> Path:
             appname="chemunited-orchestrator", appauthor=False
         )
     except Exception:
-        from PyQt5.QtCore import QStandardPaths
+        from PySide6.QtCore import QStandardPaths
 
-        base = str(QStandardPaths.writableLocation(QStandardPaths.AppDataLocation))
+        base = str(
+            QStandardPaths.writableLocation(
+                QStandardPaths.StandardLocation.AppDataLocation
+            )
+        )
     return Path(base) / _CONFIG_FILE_NAME
 
 
@@ -118,38 +99,42 @@ def unregister_theme_observer(callback: Callable[[], None]) -> None:
 
 
 def _dark_palette(base: QPalette) -> QPalette:
-    """``base`` with the Fluent dark colors for windows and plain Qt widgets."""
+    """``base`` with the application dark colors for windows and plain Qt widgets."""
     palette = QPalette(base)
     text = QColor(255, 255, 255, 217)
     disabled_text = QColor(255, 255, 255, 92)
     accent = themeColor()
 
     for role, color in (
-        (QPalette.Window, QColor(32, 32, 32)),
-        (QPalette.Base, QColor(39, 39, 39)),
-        (QPalette.AlternateBase, QColor(45, 45, 45)),
-        (QPalette.Button, QColor(45, 45, 45)),
-        (QPalette.WindowText, text),
-        (QPalette.Text, text),
-        (QPalette.ButtonText, text),
-        (QPalette.BrightText, QColor(255, 255, 255)),
+        (QPalette.ColorRole.Window, QColor(32, 32, 32)),
+        (QPalette.ColorRole.Base, QColor(39, 39, 39)),
+        (QPalette.ColorRole.AlternateBase, QColor(45, 45, 45)),
+        (QPalette.ColorRole.Button, QColor(45, 45, 45)),
+        (QPalette.ColorRole.WindowText, text),
+        (QPalette.ColorRole.Text, text),
+        (QPalette.ColorRole.ButtonText, text),
+        (QPalette.ColorRole.BrightText, QColor(255, 255, 255)),
         # Shading for frames and sunken separator lines.
-        (QPalette.Light, QColor(80, 80, 80)),
-        (QPalette.Midlight, QColor(60, 60, 60)),
-        (QPalette.Mid, QColor(50, 50, 50)),
-        (QPalette.Dark, QColor(20, 20, 20)),
-        (QPalette.Shadow, QColor(0, 0, 0)),
-        (QPalette.Highlight, accent),
-        (QPalette.HighlightedText, QColor(255, 255, 255)),
-        (QPalette.Link, accent),
-        (QPalette.ToolTipBase, QColor(43, 43, 43)),
-        (QPalette.ToolTipText, text),
-        (QPalette.PlaceholderText, QColor(255, 255, 255, 115)),
+        (QPalette.ColorRole.Light, QColor(80, 80, 80)),
+        (QPalette.ColorRole.Midlight, QColor(60, 60, 60)),
+        (QPalette.ColorRole.Mid, QColor(50, 50, 50)),
+        (QPalette.ColorRole.Dark, QColor(20, 20, 20)),
+        (QPalette.ColorRole.Shadow, QColor(0, 0, 0)),
+        (QPalette.ColorRole.Highlight, accent),
+        (QPalette.ColorRole.HighlightedText, QColor(255, 255, 255)),
+        (QPalette.ColorRole.Link, accent),
+        (QPalette.ColorRole.ToolTipBase, QColor(43, 43, 43)),
+        (QPalette.ColorRole.ToolTipText, text),
+        (QPalette.ColorRole.PlaceholderText, QColor(255, 255, 255, 115)),
     ):
         palette.setColor(role, color)
 
-    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
-        palette.setColor(QPalette.Disabled, role, disabled_text)
+    for role in (
+        QPalette.ColorRole.WindowText,
+        QPalette.ColorRole.Text,
+        QPalette.ColorRole.ButtonText,
+    ):
+        palette.setColor(QPalette.ColorGroup.Disabled, role, disabled_text)
     return palette
 
 
@@ -171,8 +156,12 @@ def apply_app_palette() -> None:
         # undo the dark swap (e.g. Link).
         current = QApplication.palette()
         _light_palette = QPalette()
-        for group in (QPalette.Active, QPalette.Inactive, QPalette.Disabled):
-            for role in range(QPalette.NColorRoles):
+        for group in (
+            QPalette.ColorGroup.Active,
+            QPalette.ColorGroup.Inactive,
+            QPalette.ColorGroup.Disabled,
+        ):
+            for role in range(QPalette.ColorRole.NColorRoles.value):
                 color_role = QPalette.ColorRole(role)
                 _light_palette.setBrush(
                     group, color_role, current.brush(group, color_role)
@@ -186,8 +175,7 @@ def apply_app_palette() -> None:
 def apply_theme_change() -> None:
     """Re-apply the current theme across the application.
 
-    Emitted after ``themeChangedFinished``, i.e. after qfluentwidgets has
-    already swapped its own stylesheets.
+    Emitted after the saved Qt theme changes.
     """
     apply_app_palette()
 
@@ -257,11 +245,17 @@ def init_theme() -> None:
 
     if not _broadcast_connected:
         qconfig.themeChangedFinished.connect(apply_theme_change)
+        QApplication.styleHints().colorSchemeChanged.connect(_system_theme_changed)
         _broadcast_connected = True
 
 
+def _system_theme_changed(*args) -> None:
+    if current_theme_mode() == Theme.AUTO:
+        qconfig.themeChangedFinished.emit()
+
+
 # ---------------------------------------------------------------------------
-# Window chrome for windows outside WindowBase / qfluentwidgets' styling
+# Native window chrome
 # ---------------------------------------------------------------------------
 
 
@@ -312,44 +306,10 @@ def apply_native_titlebar_theme(widget: QWidget) -> None:
         logger.debug("could not set native title bar theme", exc_info=True)
 
 
-def apply_titlebar_theme(titlebar: QWidget) -> None:
-    """Recolor a qframelesswindow StandardTitleBar for the current theme.
-
-    The title label and min/max/close icons are otherwise black in both
-    themes, which is invisible on the dark background.
-    """
-    dark = isDarkTheme()
-    fg = QColor("#F3F4F6") if dark else QColor("#000000")
-    hover_bg = QColor(255, 255, 255, 26) if dark else QColor(0, 0, 0, 26)
-    pressed_bg = QColor(255, 255, 255, 51) if dark else QColor(0, 0, 0, 51)
-
-    title_label = getattr(titlebar, "titleLabel", None)
-    if title_label is not None:
-        title_label.setStyleSheet(f"""
-            QLabel{{
-                background: transparent;
-                color: {fg.name()};
-                font: 13px 'Segoe UI', 'Microsoft YaHei', 'PingFang SC';
-                padding: 0 4px
-            }}
-        """)
-
-    for name in ("minBtn", "maxBtn", "closeBtn"):
-        button = getattr(titlebar, name, None)
-        if button is None:
-            continue
-        button.setNormalColor(fg)
-        button.setHoverColor(fg)
-        button.setPressedColor(fg)
-        button.setNormalBackgroundColor(QColor(0, 0, 0, 0))
-        button.setHoverBackgroundColor(hover_bg)
-        button.setPressedBackgroundColor(pressed_bg)
-
-
 class ThemedChromeMixin:
     """Themed chrome for windows that do not run through ``WindowBase``.
 
-    Plain ``QMainWindow`` windows and ``qframelesswindow.FramelessDialog``
+    Plain ``QMainWindow`` windows and ``QDialog``
     dialogs do not inherit ``WindowBase.setQss``; mixing this in provides the
     same seam: the application-wide theme broadcast re-applies their chrome on
     every toggle, and ``showEvent`` applies the current theme for windows that
@@ -363,7 +323,7 @@ class ThemedChromeMixin:
     def setQss(self) -> None:
         from typing import cast
 
-        from PyQt5.QtWidgets import QWidget
+        from PySide6.QtWidgets import QWidget
 
         widget = cast(QWidget, self)
         apply_app_palette()

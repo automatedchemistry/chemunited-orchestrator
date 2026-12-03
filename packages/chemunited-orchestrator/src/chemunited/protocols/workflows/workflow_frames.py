@@ -8,19 +8,11 @@ from pathlib import Path
 from typing import override
 
 import black  # type: ignore[import-not-found]
+import shiboken6
 from loguru import logger
-from PyQt5 import sip
-from PyQt5.QtCore import QPointF, QRectF, Qt
-from PyQt5.QtGui import QColor, QPainter, QPen
-from PyQt5.QtWidgets import QFrame, QGraphicsItem, QGraphicsView
-from qfluentwidgets import (
-    Action,
-    FluentIcon,
-    InfoBar,
-    InfoBarPosition,
-    RoundMenu,
-    isDarkTheme,
-)
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import QFrame, QGraphicsItem, QGraphicsView
 
 from chemunited.project.storage import sync_process
 from chemunited.protocols.workflows.naming import (
@@ -34,6 +26,14 @@ from chemunited.shared.enums import SetupStepMode, WindowCategory
 from chemunited.shared.enums.protocols_enum import ProtocolBlock
 from chemunited.shared.graph import GraphCore, SceneCore
 from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import (
+    Action,
+    AppIcon,
+    InfoBar,
+    InfoBarPosition,
+    RoundMenu,
+    isDarkTheme,
+)
 from chemunited_core.protocols import CommandSignature
 from chemunited_workflow.enums import NodeState
 
@@ -436,12 +436,12 @@ class WorkflowGraph(GraphCore):
         )
         self.scene_attribute = SceneCore(self)
         self.setScene(self.scene_attribute)
-        self.setRenderHint(QPainter.Antialiasing)
-        self.setRenderHint(QPainter.SmoothPixmapTransform)
-        self.setFrameShape(QFrame.NoFrame)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        self.setFrameShape(QFrame.Shape.NoFrame)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
 
         self._nodes: dict[str, WorkflowNode] = {}
         self._connections: dict[tuple[str, str], WorkflowConnection] = {}
@@ -474,9 +474,10 @@ class WorkflowGraph(GraphCore):
         self.controller.connection_removed.connect(self._on_connection_removed)
 
     @override
-    def drawBackground(self, painter: QPainter | None, rect: QRectF) -> None:
+    def drawBackground(self, painter: QPainter | None, rect: QRectF | QRect) -> None:
         if painter is None:
             return
+        rect = QRectF(rect)
         background = QColor(39, 39, 39) if isDarkTheme() else QColor(249, 249, 249)
         grid = QColor(255, 255, 255, 18) if isDarkTheme() else QColor(0, 0, 0, 16)
         painter.fillRect(rect, background)
@@ -603,7 +604,7 @@ class WorkflowGraph(GraphCore):
             editor.saved.connect(
                 lambda sig: self._update_command_script(data.method, sig)
             )
-            editor.exec_()
+            editor.exec()
             return
 
         class_name = process_class_name(data.process)
@@ -643,7 +644,7 @@ class WorkflowGraph(GraphCore):
 
         setattr(self, attr_name, None)
         try:
-            if sip.isdeleted(window):
+            if not shiboken6.isValid(window):
                 return
             window.close()
             window.deleteLater()
@@ -868,7 +869,7 @@ class WorkflowGraph(GraphCore):
 
         reuse_action = Action(self)
         reuse_action.setText("Reuse block")
-        reuse_action.setIcon(FluentIcon.COPY.icon())
+        reuse_action.setIcon(AppIcon.COPY.icon())
         reuse_action.setEnabled(not node.is_protected)
         reuse_action.triggered.connect(partial(self.reuse_node, node.node_name))
         menu.addAction(reuse_action)
@@ -1128,7 +1129,7 @@ class WorkflowGraph(GraphCore):
             return
         dialog = NodeParametersDialog(node_name, block.parameters, parent=self)
         dialog.parameters_saved.connect(self.controller.update_block_parameters)
-        dialog.exec_()
+        dialog.exec()
 
     def _handle_access_point_click(self, port: WorkflowAccessPoints):
         if self.window_container != WindowCategory.SETUP:

@@ -1,6 +1,7 @@
-from PyQt5.QtGui import QColor
-from PyQt5.QtWidgets import QGraphicsScene
-from qfluentwidgets import isDarkTheme
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QGraphicsScene
+
+from chemunited.shared.widgets.qt_widgets import isDarkTheme
 
 
 class SceneCore(QGraphicsScene):

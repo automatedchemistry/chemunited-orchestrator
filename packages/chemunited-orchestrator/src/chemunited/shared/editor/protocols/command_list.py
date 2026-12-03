@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from loguru import logger
-from PyQt5.QtCore import QMimeData, QSize, Qt, pyqtSignal
-from PyQt5.QtGui import QDrag, QIcon
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QMimeData, QSize, Qt, Signal
+from PySide6.QtGui import QDrag, QIcon
+from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
     QHBoxLayout,
@@ -15,10 +16,10 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import LineEdit, TreeWidget, isDarkTheme
 
 import chemunited_core.protocols as protocol_module
 from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import LineEdit, TreeWidget, isDarkTheme
 from chemunited_core.protocols import (
     CommandSignature,
     ComponentProtocol,
@@ -80,7 +81,7 @@ class _CommandCard(QFrame):
 
         self.setObjectName("commandCard")
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # type: ignore[attr-defined]
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(56)
 
         root = QVBoxLayout(self)
@@ -142,7 +143,7 @@ class _ComponentCard(QFrame):
         )
         self.setObjectName("componentCard")
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # type: ignore[attr-defined]
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(62)
 
         root = QHBoxLayout(self)
@@ -189,8 +190,8 @@ class CommandList(TreeWidget):
     ROLE_SEARCH_TEXT = Qt.UserRole + 3  # type: ignore[attr-defined]
     MIME = "application/x-chemunited-command"
 
-    command_activated = pyqtSignal(str)
-    snippet_activated = pyqtSignal(str)
+    command_activated = Signal(str)
+    snippet_activated = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -201,9 +202,9 @@ class CommandList(TreeWidget):
         self.setAnimated(True)
         self.setIndentation(12)
         self.setUniformRowHeights(False)
-        self.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setDragEnabled(True)
-        self.setDragDropMode(QAbstractItemView.DragOnly)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.setDefaultDropAction(QT_COPY_ACTION)
         self.setExpandsOnDoubleClick(True)
         self.itemDoubleClicked.connect(self._on_item_double_clicked)  # type: ignore[attr-defined]
@@ -341,9 +342,13 @@ class CommandList(TreeWidget):
         needle = text.strip().lower()
         for i in range(self.topLevelItemCount()):
             component_item = self.topLevelItem(i)
+            if component_item is None:
+                continue
             any_visible = not needle
             for j in range(component_item.childCount()):
                 command_item = component_item.child(j)
+                if command_item is None:
+                    continue
                 haystack = command_item.data(0, self.ROLE_SEARCH_TEXT) or ""
                 match = not needle or needle in haystack
                 command_item.setHidden(not match)
@@ -368,17 +373,17 @@ class CommandList(TreeWidget):
     def mimeTypes(self) -> list[str]:
         return [self.MIME, "text/plain"]
 
-    def mimeData(self, items: list[QTreeWidgetItem]) -> QMimeData | None:
+    def mimeData(self, items: Sequence[QTreeWidgetItem]) -> QMimeData:
         command_item = next(
             (item for item in items if item.data(0, self.ROLE_KIND) == "command"),
             None,
         )
         if command_item is None:
-            return None
+            return QMimeData()
 
         line_script = command_item.data(0, self.ROLE_LINE_SCRIPT)
         if not isinstance(line_script, str):
-            return None
+            return QMimeData()
 
         indentation = " " * 8
         mime_data = QMimeData()
@@ -392,7 +397,7 @@ class CommandList(TreeWidget):
             return
 
         mime_data = self.mimeData([item])
-        if mime_data is None:
+        if not mime_data.hasText():
             return
 
         drag = QDrag(self)
@@ -408,7 +413,7 @@ class CommandList(TreeWidget):
             drag.setPixmap(pixmap)
             drag.setHotSpot(pixmap.rect().center())
 
-        drag.exec_(QT_COPY_ACTION)
+        drag.exec(QT_COPY_ACTION)
 
     def _on_item_double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
         if item.data(0, self.ROLE_KIND) != "command":
@@ -464,7 +469,7 @@ class CommandListPanel(QWidget):
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     command_list = CommandList()
@@ -474,4 +479,4 @@ if __name__ == "__main__":
     command_list.snippet_activated.connect(print)
     panel = CommandListPanel(command_list)
     panel.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

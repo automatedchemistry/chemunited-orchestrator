@@ -25,9 +25,7 @@ dependencies = [
     "chemunited-core>=0.0.6",
     "chemunited-workflow>=0.1.14",
     "chemunited-sim[tray]>=0.0.6",
-    "PyQt-Fluent-Widgets>=1.7.0,<2.0",  # Qt UI
-    "QScintilla>=2.14.0",
-    "PyQtWebEngine>=5.15,<6",  # QWebEngineView, required by the Monaco editor
+    "PySide6>=6.8.3,<7",  # Qt Widgets and QtWebEngine for the Monaco editor
     "platformdirs>=4.0",
     "zeroconf>=0.131.0",
     "rich-click>=1.7",
@@ -62,7 +60,7 @@ chemunited-workflow = { workspace = true }
 chemunited-sim = { workspace = true }
 
 [tool.pytest.ini_options]
-qt_api = "pyqt5"
+qt_api = "pyside6"
 testpaths = ["tests"]
 
 [tool.setuptools]

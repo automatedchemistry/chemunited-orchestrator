@@ -57,8 +57,8 @@ jobs:
           PY
 
       - name: Run tests
-        # tests/qt is skipped like in pre-commit.yml: PyQt5 teardown segfaults
-        # on headless Linux runners that don't reproduce on a real machine.
+        # Run desktop integration tests separately on Windows, as in
+        # pre-commit.yml; publish CI exercises platform-independent tests.
         run: python -m pytest --tb=short -q --ignore=tests/qt
         env:
           QT_QPA_PLATFORM: offscreen

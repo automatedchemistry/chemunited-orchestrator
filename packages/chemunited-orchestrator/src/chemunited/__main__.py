@@ -2,26 +2,22 @@ import sys
 from pathlib import Path
 
 import rich_click as click
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QApplication
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication
 
 # Import WebEngine BEFORE any Qt widgets - required for Monaco Editor
 try:
-    import PyQt5.QtWebEngineWidgets  # noqa: F401
+    import PySide6.QtWebEngineWidgets  # noqa: F401
 except ImportError:
     pass  # Will fail later with better error if Monaco is used
 
-# Import theme system and initialize before creating QApplication
 from chemunited.setup import SetupWindow
 
 # Import Qt resources - must be done before using :/ paths
 from chemunited.shared.resources import resources_rc  # noqa: F401
 from chemunited.shared.widgets.app_theme import init_theme
 from chemunited.shared.widgets.logo_window import show_waiting
-
-# Initialize theme system (dark/light mode)
-init_theme()
 
 _APP_ID = "org.chemunited.orchestrator"
 _ICON_PATH = ":/icons/icons/chemunited.ico"
@@ -46,10 +42,8 @@ def main(project_file: str | None = None, overwrite: bool = False) -> None:
     QApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough  # type: ignore[attr-defined]
     )
-    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling)  # type: ignore[attr-defined]
-    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)  # type: ignore[attr-defined]
-
     app = QApplication(sys.argv)
+    init_theme()
 
     app.setWindowIcon(QIcon(_ICON_PATH))
 
@@ -63,7 +57,7 @@ def main(project_file: str | None = None, overwrite: bool = False) -> None:
         QTimer.singleShot(
             0, lambda: window.orchestrator.open_project(_path, overwrite=_overwrite)
         )
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 
 if __name__ == "__main__":

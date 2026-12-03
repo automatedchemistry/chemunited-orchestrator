@@ -1,7 +1,8 @@
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont
-from PyQt5.QtWidgets import QGraphicsTextItem
-from qfluentwidgets import isDarkTheme
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QGraphicsTextItem
+
+from chemunited.shared.widgets.qt_widgets import isDarkTheme
 
 
 class TextElement(QGraphicsTextItem):

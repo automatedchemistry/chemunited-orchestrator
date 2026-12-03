@@ -1,7 +1,8 @@
 from enum import Enum
 
-from PyQt5.QtCore import QFile
-from qfluentwidgets import FluentIconBase, Theme, isDarkTheme
+from PySide6.QtCore import QFile
+
+from chemunited.shared.widgets.qt_widgets import IconBase, Theme, isDarkTheme
 
 
 def getIconColor():  # Assuming you have this function defined elsewhere
@@ -10,7 +11,7 @@ def getIconColor():  # Assuming you have this function defined elsewhere
     return "black"
 
 
-class OrchestratorIcon(FluentIconBase, Enum):
+class OrchestratorIcon(IconBase, Enum):
     """Fluent icon"""
 
     ADD_FOLDER = "add_folder"

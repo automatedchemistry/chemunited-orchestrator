@@ -2,20 +2,20 @@ from typing import TYPE_CHECKING, Optional
 from urllib.parse import urlsplit, urlunsplit
 
 from loguru import logger
-from PyQt5.QtCore import QMimeData, Qt
-from PyQt5.QtGui import QColor, QDrag, QFont, QIcon, QPainter, QPixmap
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QListWidgetItem, QVBoxLayout, QWidget
-from qfluentwidgets import (
+from PySide6.QtCore import QMimeData, Qt
+from PySide6.QtGui import QColor, QDrag, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidgetItem, QVBoxLayout, QWidget
+
+from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     EditableComboBox,
-    FluentIcon,
     ListWidget,
     PushButton,
     StrongBodyLabel,
     TransparentToolButton,
     isDarkTheme,
 )
-
-from chemunited.shared.icon import OrchestratorIcon
 from chemunited.utils.flowchem_listener import (
     FLOWCHEM_SERVERS,
     access_url,
@@ -62,7 +62,7 @@ class OnlineList(ListWidget):
             bg_color = (
                 QColor(40, 40, 40, 180) if isDarkTheme() else QColor(240, 240, 240, 200)
             )
-            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setBrush(bg_color)
             painter.setPen(Qt.NoPen)  # type: ignore[attr-defined]
             painter.drawRoundedRect(0, 0, width, height, 8, 8)
@@ -85,7 +85,7 @@ class OnlineList(ListWidget):
             drag.setPixmap(pixmap)
             drag.setHotSpot(pixmap.rect().center())
 
-            drag.exec_(Qt.CopyAction)  # type: ignore[attr-defined]
+            drag.exec(Qt.CopyAction)  # type: ignore[attr-defined]
 
 
 class OnlineComponent(QWidget):
@@ -312,7 +312,7 @@ class OnlineComponent(QWidget):
 
         label = QLabel(text)
         label.setVisible(False)
-        button = TransparentToolButton(FluentIcon.CANCEL_MEDIUM, self)
+        button = TransparentToolButton(AppIcon.CANCEL_MEDIUM, self)
         button.setToolTip("Disconnect component")
         button.clicked.connect(
             lambda _, t=text, ic=icon: self.move_back_to_online(t, ic, component)
@@ -355,10 +355,10 @@ class OnlineComponent(QWidget):
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     w = OnlineComponent(parent=None)
     w.update_list()
     w.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

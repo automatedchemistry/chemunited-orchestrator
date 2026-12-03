@@ -12,10 +12,9 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 from pytestqt.qtbot import QtBot
-from qfluentwidgets import NavigationTreeWidget
 
 import chemunited.setup as chemunited_setup
 from chemunited.elements.component.component_parts.svg_layer import SvgLayer
@@ -25,6 +24,7 @@ from chemunited.project.recent import RecentProjectsStore
 from chemunited.project.session import ProjectSession
 from chemunited.setup import SetupWindow
 from chemunited.shared.enums import SetupStepMode
+from chemunited.shared.widgets.qt_widgets import NavigationTreeWidget
 from chemunited.utils.flowchem_listener import FLOWCHEM_SERVERS
 from chemunited.windows_launcher import SHORTCUT_NAME, LauncherBuildError
 from chemunited_core.common.enums import ConnectionType

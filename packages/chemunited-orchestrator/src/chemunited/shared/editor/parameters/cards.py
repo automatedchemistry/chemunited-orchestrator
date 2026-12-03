@@ -8,26 +8,14 @@ from typing import Any, get_origin
 from pydantic import ValidationError
 from pydantic.config import JsonDict
 from pydantic.fields import FieldInfo
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QMouseEvent
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QMouseEvent
+from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QVBoxLayout,
     QWidget,
-)
-from qfluentwidgets import (
-    BodyLabel,
-    CaptionLabel,
-    ComboBox,
-    DoubleSpinBox,
-    FluentIcon,
-    LineEdit,
-    SpinBox,
-    SwitchButton,
-    TransparentToolButton,
-    isDarkTheme,
 )
 
 from chemunited.shared.widgets.base_mode_editor.cards.builder_models import (
@@ -39,6 +27,18 @@ from chemunited.shared.widgets.base_mode_editor.cards.builder_models import (
     ListVariableBuildMode,
     PhysicalQuantitiesMode,
     StringVariableBuildMode,
+)
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    BodyLabel,
+    CaptionLabel,
+    ComboBox,
+    DoubleSpinBox,
+    LineEdit,
+    SpinBox,
+    SwitchButton,
+    TransparentToolButton,
+    isDarkTheme,
 )
 
 # ---------------------------------------------------------------------------
@@ -255,9 +255,9 @@ class TypeBadge(QLabel):
 
 
 class _ClickableHeader(QWidget):
-    clicked = pyqtSignal()
+    clicked = Signal()
 
-    def mousePressEvent(self, event: QMouseEvent | None) -> None:
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked.emit()
         super().mousePressEvent(event)
 
@@ -270,9 +270,9 @@ class _ClickableHeader(QWidget):
 class VariableCard(QWidget):
     """Expandable card for one field definition."""
 
-    changed = pyqtSignal()
-    deleted = pyqtSignal(object)
-    duplicate = pyqtSignal(object)
+    changed = Signal()
+    deleted = Signal(object)
+    duplicate = Signal(object)
 
     def __init__(
         self, mode: BasicVariableBuildMode, parent: QWidget | None = None
@@ -359,19 +359,19 @@ class VariableCard(QWidget):
             self._default_label.setStyleSheet("color:#aaa; font-family:monospace;")
         h.addWidget(self._default_label)
 
-        dup = TransparentToolButton(FluentIcon.COPY, header)
+        dup = TransparentToolButton(AppIcon.COPY, header)
         dup.setFixedSize(24, 24)
         dup.setToolTip("Duplicate")
         dup.clicked.connect(lambda: self.duplicate.emit(self))
         h.addWidget(dup)
 
-        btn_del = TransparentToolButton(FluentIcon.DELETE, header)
+        btn_del = TransparentToolButton(AppIcon.DELETE, header)
         btn_del.setFixedSize(24, 24)
         btn_del.setToolTip("Delete")
         btn_del.clicked.connect(lambda: self.deleted.emit(self))
         h.addWidget(btn_del)
 
-        self._chevron = TransparentToolButton(FluentIcon.CHEVRON_DOWN_MED, header)
+        self._chevron = TransparentToolButton(AppIcon.CHEVRON_DOWN_MED, header)
         self._chevron.setFixedSize(24, 24)
         self._chevron.clicked.connect(self._toggle_body)
         h.addWidget(self._chevron)
@@ -426,75 +426,75 @@ class VariableCard(QWidget):
             isinstance(self.mode, ListVariableBuildMode)
             and field_name == "element_type"
         ):
-            w = ComboBox()
-            w.addItems(["str", "int", "float"])
-            w.setCurrentText(str(default))
-            w.currentTextChanged.connect(self._on_change)
-            editor = w
+            choice_editor = ComboBox()
+            choice_editor.addItems(["str", "int", "float"])
+            choice_editor.setCurrentText(str(default))
+            choice_editor.currentTextChanged.connect(self._on_change)
+            editor = choice_editor
 
         elif annotation is int:
-            w = SpinBox()
+            int_editor = SpinBox()
             ge = self._bound(field_info, "ge")
             le = self._bound(field_info, "le")
-            w.setRange(
+            int_editor.setRange(
                 int(ge) if ge is not None else -99_999,
                 int(le) if le is not None else 99_999,
             )
             if default is not None:
-                w.setValue(int(default))
-            w.valueChanged.connect(self._on_change)
-            editor = w
+                int_editor.setValue(int(default))
+            int_editor.valueChanged.connect(self._on_change)
+            editor = int_editor
 
         elif annotation is float:
-            w = DoubleSpinBox()
-            w.setDecimals(4)
+            float_editor = DoubleSpinBox()
+            float_editor.setDecimals(4)
             ge = self._bound(field_info, "ge")
             le = self._bound(field_info, "le")
-            w.setRange(
+            float_editor.setRange(
                 float(ge) if ge is not None else -1e9,
                 float(le) if le is not None else 1e9,
             )
             if default is not None:
-                w.setValue(float(default))
-            w.valueChanged.connect(self._on_change)
-            editor = w
+                float_editor.setValue(float(default))
+            float_editor.valueChanged.connect(self._on_change)
+            editor = float_editor
 
         elif annotation is bool:
-            w = SwitchButton()
-            w.setChecked(bool(default) if default is not None else False)
-            w.checkedChanged.connect(self._on_change)
-            editor = w
+            bool_editor = SwitchButton()
+            bool_editor.setChecked(bool(default) if default is not None else False)
+            bool_editor.checkedChanged.connect(self._on_change)
+            editor = bool_editor
 
         elif _is_list_annotation(annotation):
-            w = LineEdit()
-            w.setPlaceholderText("Comma-separated, e.g. DCM, Toluene")
+            list_editor = LineEdit()
+            list_editor.setPlaceholderText("Comma-separated, e.g. DCM, Toluene")
             if default is not None:
-                w.setText(
+                list_editor.setText(
                     ", ".join(str(v) for v in default)
                     if isinstance(default, list)
                     else str(default)
                 )
-            w.textChanged.connect(self._on_change)
-            editor = w
+            list_editor.textChanged.connect(self._on_change)
+            editor = list_editor
 
         elif annotation is str:
-            w = LineEdit()
+            text_editor = LineEdit()
             placeholder = str(_field_extra_dict(field_info).get("unit", ""))
             if placeholder:
-                w.setPlaceholderText(f"e.g. {placeholder}")
+                text_editor.setPlaceholderText(f"e.g. {placeholder}")
             if default is not None:
-                w.setText(str(default))
+                text_editor.setText(str(default))
             # name/default get dedicated handlers below that already call _emit_change
             if field_name not in ("name", "default"):
-                w.textChanged.connect(self._on_change)
-            editor = w
+                text_editor.textChanged.connect(self._on_change)
+            editor = text_editor
 
         else:
-            w = LineEdit()
+            fallback_editor = LineEdit()
             if default is not None:
-                w.setText(str(default))
-            w.textChanged.connect(self._on_change)
-            editor = w
+                fallback_editor.setText(str(default))
+            fallback_editor.textChanged.connect(self._on_change)
+            editor = fallback_editor
 
         self._editors[field_name] = editor
 
@@ -629,9 +629,7 @@ class VariableCard(QWidget):
         self._expanded = not self._expanded
         self._body.setVisible(self._expanded)
         self._chevron.setIcon(
-            FluentIcon.CHEVRON_DOWN_MED
-            if self._expanded
-            else FluentIcon.CHEVRON_RIGHT_MED
+            AppIcon.CHEVRON_DOWN_MED if self._expanded else AppIcon.CHEVRON_RIGHT_MED
         )
 
     def _on_name_changed(self, text: str) -> None:
@@ -738,7 +736,7 @@ class VariableCard(QWidget):
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     from chemunited.shared.widgets.base_mode_editor.cards.builder_models import (
         PhysicalQuantitiesMode,
@@ -748,4 +746,4 @@ if __name__ == "__main__":
     mode = PhysicalQuantitiesMode()
     card = VariableCard(mode)
     card.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

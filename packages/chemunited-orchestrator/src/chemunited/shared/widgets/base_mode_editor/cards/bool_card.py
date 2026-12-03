@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from PyQt5.QtWidgets import QHBoxLayout, QWidget
-from qfluentwidgets import SwitchButton
+from PySide6.QtWidgets import QHBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import SwitchButton
 
 from .base_card import BaseFieldCard
 
@@ -12,7 +13,7 @@ def _extras_dict(field_info) -> dict[str, object]:
 
 
 class BoolFieldCard(BaseFieldCard):
-    """Card for `bool` fields. Uses a Fluent toggle switch."""
+    """Card for `bool` fields. Uses a native Qt checkbox."""
 
     def _type_badge(self) -> str:
         return "bool"

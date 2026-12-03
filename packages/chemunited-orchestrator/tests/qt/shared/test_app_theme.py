@@ -1,9 +1,9 @@
-from PyQt5.QtGui import QColor, QPalette
-from PyQt5.QtWidgets import QApplication
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
-from qfluentwidgets import Theme, setTheme
 
 from chemunited.shared.widgets.app_theme import apply_app_palette
+from chemunited.shared.widgets.qt_widgets import Theme, setTheme
 
 
 def test_app_palette_follows_theme(qtbot: QtBot):

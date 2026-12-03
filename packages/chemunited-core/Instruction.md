@@ -111,7 +111,7 @@ class MyValveGraph(GraphComponent[MyValveData]):
         self._svg.setRotation(90 if self.inf.is_open else 0)
 ```
 
-`customizations/components/graph.py` is orchestrator-only (it imports PyQt5) — never import it
+`customizations/components/graph.py` is orchestrator-only (it imports PySide6) — never import it
 from `customizations/components/__init__.py`, since chemunited-sim's headless loader must not
 see it. It's loaded separately, after your component registration, so `from . import my_valve`
 inside it resolves correctly.

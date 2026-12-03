@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 from pydantic.fields import FieldInfo
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
-from qfluentwidgets import (
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.base_mode_editor.cards.base_card import BaseFieldCard
+from chemunited.shared.widgets.base_mode_editor.cards.bool_card import BoolFieldCard
+from chemunited.shared.widgets.base_mode_editor.cards.float_card import FloatFieldCard
+from chemunited.shared.widgets.base_mode_editor.cards.int_card import IntFieldCard
+from chemunited.shared.widgets.base_mode_editor.cards.str_card import StrFieldCard
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     ComboBox,
-    FluentIcon,
     LineEdit,
     PrimaryPushButton,
     PushButton,
@@ -13,13 +19,6 @@ from qfluentwidgets import (
     TransparentToolButton,
     isDarkTheme,
 )
-from qframelesswindow import FramelessDialog
-
-from chemunited.shared.widgets.base_mode_editor.cards.base_card import BaseFieldCard
-from chemunited.shared.widgets.base_mode_editor.cards.bool_card import BoolFieldCard
-from chemunited.shared.widgets.base_mode_editor.cards.float_card import FloatFieldCard
-from chemunited.shared.widgets.base_mode_editor.cards.int_card import IntFieldCard
-from chemunited.shared.widgets.base_mode_editor.cards.str_card import StrFieldCard
 
 ParameterValue = str | int | float | bool
 
@@ -45,7 +44,7 @@ class _ParameterRow(QWidget):
     """Key name + type picker + a typed value card, rebuilt whenever the
     key or the chosen type changes."""
 
-    removed = pyqtSignal(object)
+    removed = Signal(object)
 
     def __init__(
         self,
@@ -77,7 +76,7 @@ class _ParameterRow(QWidget):
         self._type_combo.currentTextChanged.connect(self._rebuild_card)
         header.addWidget(self._type_combo)
 
-        remove_button = TransparentToolButton(FluentIcon.DELETE, self)
+        remove_button = TransparentToolButton(AppIcon.DELETE, self)
         remove_button.setToolTip("Remove parameter")
         remove_button.clicked.connect(lambda: self.removed.emit(self))
         header.addWidget(remove_button)
@@ -124,14 +123,14 @@ class _ParameterRow(QWidget):
         return self._card.validate()
 
 
-class NodeParametersDialog(FramelessDialog):
+class NodeParametersDialog(QDialog):
     """Right-click "Edit parameters" dialog for a single workflow block.
 
     Builds the ``dict[str, str | int | float | bool]`` that ends up on
     ``BlockData.parameters`` / ``ctx.node_config.parameters`` at execution time.
     """
 
-    parameters_saved = pyqtSignal(str, dict)
+    parameters_saved = Signal(str, dict)
 
     def __init__(
         self,
@@ -158,7 +157,7 @@ class NodeParametersDialog(FramelessDialog):
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, self.titleBar.height() + 16, 16, 16)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         self._scroll_area = SmoothScrollArea(self)
@@ -172,7 +171,7 @@ class NodeParametersDialog(FramelessDialog):
         layout.addWidget(self._scroll_area, stretch=1)
 
         add_button = PushButton("Add parameter", self)
-        add_button.setIcon(FluentIcon.ADD.icon())
+        add_button.setIcon(AppIcon.ADD.icon())
         add_button.clicked.connect(lambda: self._add_row())
         layout.addWidget(add_button)
 

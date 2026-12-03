@@ -4,9 +4,8 @@ from math import hypot
 from types import SimpleNamespace
 
 import pytest
-from PyQt5.QtCore import QPointF, QRectF, Qt
-from PyQt5.QtGui import QContextMenuEvent
-from qfluentwidgets import RoundMenu
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QContextMenuEvent
 
 from chemunited.draw.graph import DrawGraphicView
 from chemunited.elements.component.component_factory import create_component
@@ -20,6 +19,7 @@ from chemunited.elements.connection.connection import (
     MovementConnectionItem,
 )
 from chemunited.shared.enums import SetupStepMode
+from chemunited.shared.widgets.qt_widgets import RoundMenu
 from chemunited_core.connections import EdgeData, EdgeMode
 
 CONNECTION_TYPES = (
@@ -166,12 +166,12 @@ def test_enclosed_connection_receives_click_and_context_menu(
     menu_actions = []
 
     def choose_curved(menu, position):
-        menu_actions.extend(action.text() for action in menu._actions)
+        menu_actions.extend(action.text() for action in menu.actions())
         next(
-            action for action in menu._actions if action.text() == "Switch to Curved"
+            action for action in menu.actions() if action.text() == "Switch to Curved"
         ).trigger()
 
-    monkeypatch.setattr(RoundMenu, "exec_", choose_curved)
+    monkeypatch.setattr(RoundMenu, "exec", choose_curved)
     event = QContextMenuEvent(
         QContextMenuEvent.Mouse,
         click_position,
@@ -201,12 +201,12 @@ def test_enclosed_empty_area_receives_background_interactions(
     menu_actions = []
 
     def choose_grid(menu, position):
-        menu_actions.extend(action.text() for action in menu._actions)
+        menu_actions.extend(action.text() for action in menu.actions())
         next(
-            action for action in menu._actions if action.text() == "Show Grid"
+            action for action in menu.actions() if action.text() == "Show Grid"
         ).trigger()
 
-    monkeypatch.setattr(RoundMenu, "exec_", choose_grid)
+    monkeypatch.setattr(RoundMenu, "exec", choose_grid)
     event = QContextMenuEvent(
         QContextMenuEvent.Mouse,
         click_position,

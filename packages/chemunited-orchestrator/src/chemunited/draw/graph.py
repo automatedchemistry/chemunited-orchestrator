@@ -1,9 +1,8 @@
 from functools import partial
 from typing import TYPE_CHECKING, cast, override
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal
-from PyQt5.QtWidgets import QGraphicsItem
-from qfluentwidgets import Action, FluentIcon, RoundMenu
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import QGraphicsItem
 
 from chemunited.elements.component.component_parts.connection_point import (
     ConnectionPoint,
@@ -20,6 +19,7 @@ from chemunited.shared.enums import SetupStepMode
 from chemunited.shared.graph import GraphCore, SceneCore
 from chemunited.shared.graph_objects.custom_path import DraggablePoint
 from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import Action, AppIcon, RoundMenu
 from chemunited_core.components.enums import PortClosure
 
 from .tree_add import TreeAddItem
@@ -38,7 +38,7 @@ BRING_COMPONENT_TO_FRONT_ACTION_KEY = "bring_component_to_front"
 class DrawGraphicView(GraphCore):
     MODE = SetupStepMode.DESIGN
 
-    connection_requested = pyqtSignal(ConnectionPoint, ConnectionPoint)
+    connection_requested = Signal(ConnectionPoint, ConnectionPoint)
 
     def __init__(self, scene: SceneCore | None = None, parent=None):
         super().__init__(scene, parent)
@@ -55,7 +55,7 @@ class DrawGraphicView(GraphCore):
         self._component_to_front: bool = False
         self._add_context_menu_event = {
             BRING_COMPONENT_TO_FRONT_ACTION_KEY: {
-                "icon": FluentIcon.VIEW,
+                "icon": AppIcon.VIEW,
                 "text": "Components in Front",
                 "checkable": True,
                 "checked": self._component_to_front,
@@ -287,7 +287,7 @@ class DrawGraphicView(GraphCore):
                 toggle_action = Action(menu)
                 toggle_action.setText("Open Port" if is_capped else "Close Port (Cap)")
                 toggle_action.setIcon(
-                    FluentIcon.LINK.icon() if is_capped else FluentIcon.CANCEL.icon()
+                    AppIcon.LINK.icon() if is_capped else AppIcon.CANCEL.icon()
                 )
                 toggle_action.triggered.connect(
                     lambda checked=False, c=component, n=port_num, closed=not is_capped: QTimer.singleShot(
@@ -295,7 +295,7 @@ class DrawGraphicView(GraphCore):
                     )
                 )
                 menu.addAction(toggle_action)
-                menu.exec_(event.globalPos())
+                menu.exec(event.globalPos())
             event.accept()
             return
 
@@ -369,7 +369,7 @@ class DrawGraphicView(GraphCore):
 
                 properties_action = Action(menu)
                 properties_action.setText("Properties")
-                properties_action.setIcon(FluentIcon.EDIT.icon())
+                properties_action.setIcon(AppIcon.EDIT.icon())
                 properties_action.triggered.connect(
                     partial(
                         self.parent_ref.orchestrator.show_connection_properties,
@@ -383,7 +383,7 @@ class DrawGraphicView(GraphCore):
         if isinstance(target, GraphComponent):
             properties_action = Action(menu)
             properties_action.setText("Properties")
-            properties_action.setIcon(FluentIcon.EDIT.icon())
+            properties_action.setIcon(AppIcon.EDIT.icon())
             properties_action.triggered.connect(
                 partial(self.parent_ref.orchestrator.show_properties, target.inf.name)
             )
@@ -399,7 +399,7 @@ class DrawGraphicView(GraphCore):
             )
         )
         menu.addAction(delete_action)
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPos())
 
         event.accept()
 
@@ -409,7 +409,7 @@ class DrawGraphicView(GraphCore):
 
         properties_action = Action(menu)
         properties_action.setText("Properties")
-        properties_action.setIcon(FluentIcon.EDIT.icon())
+        properties_action.setIcon(AppIcon.EDIT.icon())
         properties_action.triggered.connect(
             lambda checked=False, name=display.name: QTimer.singleShot(
                 0, lambda: orchestrator.show_display_properties(name)
@@ -427,7 +427,7 @@ class DrawGraphicView(GraphCore):
             )
         )
         menu.addAction(delete_action)
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPos())
         event.accept()
 
     @override
@@ -462,7 +462,6 @@ class DrawGraphicView(GraphCore):
 
         event.acceptProposedAction()
 
-    @override
     def reset_view(self):
         self.recenter_view()
         self.apply_layer_order()

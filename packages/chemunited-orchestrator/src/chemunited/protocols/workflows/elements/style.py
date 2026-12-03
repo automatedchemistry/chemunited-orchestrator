@@ -1,7 +1,8 @@
 from enum import Enum
 
-from PyQt5.QtGui import QColor
-from qfluentwidgets import isDarkTheme
+from PySide6.QtGui import QColor
+
+from chemunited.shared.widgets.qt_widgets import isDarkTheme
 
 
 class WorkflowColorStyle(str, Enum):

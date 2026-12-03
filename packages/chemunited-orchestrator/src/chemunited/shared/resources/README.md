@@ -9,7 +9,7 @@ When you add a new figure, icon, or stylesheet, the usual workflow is:
 
 1. Put the file in the correct folder under `src/chemunited/shared/resources/`.
 2. Add the file to `resources_rc.qrc`.
-3. Rebuild `resources_rc.py` with `pyrcc5`.
+3. Rebuild `resources_rc.py` with `pyside6-rcc`.
 4. Use the generated Qt resource path in the code.
 
 ## Folder layout
@@ -154,14 +154,14 @@ Resulting runtime paths:
 Run this from `packages/chemunited-orchestrator`:
 
 ```powershell
-pyrcc5 src\chemunited\shared\resources\resources_rc.qrc -o src\chemunited\shared\resources\resources_rc.py
+pyside6-rcc src\chemunited\shared\resources\resources_rc.qrc -o src\chemunited\shared\resources\resources_rc.py
 ```
 
 ## Important pitfall
 
 Do not put XML comments inside `resources_rc.qrc`.
 
-In this environment, `pyrcc5` can fail with:
+In this environment, `pyside6-rcc` can fail with:
 
 ```text
 No resources in resource description.
@@ -178,5 +178,5 @@ even when the file entries are correct. If that happens, first check that `resou
 - File copied into the correct folder
 - File added to `resources_rc.qrc`
 - Naming follows the existing convention
-- `resources_rc.py` regenerated with `pyrcc5`
+- `resources_rc.py` regenerated with `pyside6-rcc`
 - Code uses the final Qt resource path, not a filesystem path

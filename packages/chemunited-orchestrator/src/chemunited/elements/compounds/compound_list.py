@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import QSize, Qt, pyqtSignal
-from PyQt5.QtGui import QColor
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -10,8 +10,11 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import (
-    FluentIcon,
+
+from chemunited.orchestrator.inventory_state import inventory_uses_compound
+from chemunited.orchestrator.protocols import is_valid_name
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     InfoBar,
     InfoBarPosition,
     ListWidget,
@@ -19,9 +22,6 @@ from qfluentwidgets import (
     PushButton,
     StrongBodyLabel,
 )
-
-from chemunited.orchestrator.inventory_state import inventory_uses_compound
-from chemunited.orchestrator.protocols import is_valid_name
 from chemunited_core.compounds import COMPOUNDS, ChemicalEntity
 
 from .compound_dialog import CompoundDialog
@@ -34,7 +34,7 @@ _SWATCH_SIZE = 14
 class CompoundList(QWidget):
     """Runtime editor for the project-wide in-memory compound registry."""
 
-    compounds_changed = pyqtSignal()
+    compounds_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -53,14 +53,14 @@ class CompoundList(QWidget):
         self.list_widget.setAlternatingRowColors(True)
         layout.addWidget(self.list_widget, stretch=1)
 
-        self.remove_button = PushButton(FluentIcon.DELETE, "Remove selected", self)
+        self.remove_button = PushButton(AppIcon.DELETE, "Remove selected", self)
         self.remove_button.setToolTip("Remove the selected user-added compound")
         layout.addWidget(
             self.remove_button,
             alignment=Qt.AlignLeft,  # type: ignore[arg-type, attr-defined]
         )
 
-        self._add_button = PrimaryPushButton(FluentIcon.ADD, "Add compound", self)
+        self._add_button = PrimaryPushButton(AppIcon.ADD, "Add compound", self)
         layout.addWidget(self._add_button, alignment=Qt.AlignLeft)  # type: ignore[arg-type, attr-defined]
 
     def _connect_signals(self) -> None:
@@ -111,7 +111,7 @@ class CompoundList(QWidget):
 
     def _open_add_dialog(self) -> None:
         dialog = CompoundDialog(parent=self.window())
-        if not dialog.exec_():
+        if not dialog.exec():
             return
         entity = dialog.get_result_instance()
         if entity is None:

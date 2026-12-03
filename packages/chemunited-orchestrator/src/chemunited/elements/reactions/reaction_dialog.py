@@ -1,20 +1,22 @@
 from __future__ import annotations
 
+from typing import Literal, cast
+
 from pydantic import ValidationError
-from PyQt5.QtWidgets import QFormLayout, QHBoxLayout, QVBoxLayout
-from qfluentwidgets import (
+from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QVBoxLayout
+
+from chemunited.shared.widgets.qt_widgets import (
     BodyLabel,
     ComboBox,
     DoubleSpinBox,
     PrimaryPushButton,
     PushButton,
 )
-from qframelesswindow import FramelessDialog
 
 from .model import ReactionDefinition
 
 
-class ReactionDialog(FramelessDialog):
+class ReactionDialog(QDialog):
     """Form for creating a first-order reaction from live project choices."""
 
     def __init__(
@@ -25,7 +27,7 @@ class ReactionDialog(FramelessDialog):
     ) -> None:
         super().__init__(parent=parent)
         self.setWindowTitle("Add Reaction")
-        self.setResizeEnabled(False)
+        self.setSizeGripEnabled(False)
         self._result: ReactionDefinition | None = None
 
         self.target_combo = ComboBox(self)
@@ -78,7 +80,7 @@ class ReactionDialog(FramelessDialog):
         actions.addWidget(save_button)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, self.titleBar.height() + 20, 24, 20)
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
         layout.addLayout(form)
         layout.addWidget(self.error_label)
@@ -92,7 +94,7 @@ class ReactionDialog(FramelessDialog):
                 reactant=self.reactant_combo.currentText(),
                 product=self.product_combo.currentText(),
                 rate_constant=self.rate_constant_spin.value(),
-                phase=self.phase_combo.currentText(),
+                phase=cast(Literal["LIQUID", "GAS"], self.phase_combo.currentText()),
                 delta_temperature_per_mol_converted=(
                     self.temperature_change_spin.value()
                 ),

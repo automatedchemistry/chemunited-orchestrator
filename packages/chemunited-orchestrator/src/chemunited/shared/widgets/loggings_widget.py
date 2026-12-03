@@ -6,10 +6,16 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
-from PyQt5.QtCore import QFile, Qt, QTextStream
-from PyQt5.QtGui import QTextCursor
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout
-from qfluentwidgets import FluentIcon, PushButton, TextBrowser, isDarkTheme
+from PySide6.QtCore import QFile, Qt, QTextStream
+from PySide6.QtGui import QTextCursor
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout
+
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    PushButton,
+    TextBrowser,
+    isDarkTheme,
+)
 
 from .app_theme import register_theme_observer
 from .segment_widget import SegmentWindow
@@ -141,7 +147,7 @@ class FrameLoggings(QFrame):
         top_bar = QHBoxLayout()
         top_bar.setSpacing(8)
 
-        self.clear_button = PushButton(FluentIcon.DELETE, "Clear Loggings")
+        self.clear_button = PushButton(AppIcon.DELETE, "Clear Loggings")
         self.clear_button.clicked.connect(self._onClickedClearLoggings)
         top_bar.addStretch(1)
         top_bar.addWidget(
@@ -160,14 +166,14 @@ class FrameLoggings(QFrame):
             widget=self.text,
             text="Loggings - Resume",
             objectName="text",
-            icon=FluentIcon.CHAT,
+            icon=AppIcon.CHAT,
         )
 
         self.main_window.addSubInterface(
             widget=self.detail_loggins,
             text="Detailed Records",
             objectName="detail_loggins",
-            icon=FluentIcon.ROBOT,
+            icon=AppIcon.ROBOT,
         )
 
         root.addWidget(self.main_window)
@@ -247,7 +253,7 @@ class FrameLoggings(QFrame):
         sb = tb.verticalScrollBar()
         at_bottom = sb.value() >= sb.maximum() - 5
 
-        tb.moveCursor(QTextCursor.End)
+        tb.moveCursor(QTextCursor.MoveOperation.End)
         tb.insertHtml(html)
         tb.insertPlainText("\n")
 

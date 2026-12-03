@@ -7,8 +7,9 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from pydantic import ValidationError
-from PyQt5.QtWidgets import QFormLayout, QHBoxLayout, QVBoxLayout
-from qfluentwidgets import (
+from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QVBoxLayout
+
+from chemunited.shared.widgets.qt_widgets import (
     BodyLabel,
     CaptionLabel,
     ComboBox,
@@ -17,7 +18,6 @@ from qfluentwidgets import (
     PushButton,
     isDarkTheme,
 )
-from qframelesswindow import FramelessDialog
 
 from .model import CUSTOM_COMPONENT, LcdDisplay, device_variables
 
@@ -28,7 +28,7 @@ def _same_variable(variable: Mapping[str, Any], component: str, command: str) ->
     return variable.get("component") == component and variable.get("command") == command
 
 
-class LcdDisplayDialog(FramelessDialog):
+class LcdDisplayDialog(QDialog):
     """Form for an LCD: its name, device, variable, the variable's parameters and unit.
 
     The variables are the device's GET commands from its protocol definition,
@@ -55,7 +55,7 @@ class LcdDisplayDialog(FramelessDialog):
     ) -> None:
         super().__init__(parent=parent)
         self.setWindowTitle("Add LCD" if creation else "LCD Properties")
-        self.setResizeEnabled(False)
+        self.setSizeGripEnabled(False)
         self._devices = dict(devices)  # name -> figure
         self._custom_sources = sorted(custom_sources)
         self._monitored = list(monitored)
@@ -109,7 +109,7 @@ class LcdDisplayDialog(FramelessDialog):
         actions.addWidget(save_button)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, self.titleBar.height() + 20, 24, 20)
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
         layout.addWidget(
             CaptionLabel(

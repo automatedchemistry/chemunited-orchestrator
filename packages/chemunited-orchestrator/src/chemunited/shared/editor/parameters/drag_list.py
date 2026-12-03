@@ -6,10 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from loguru import logger
-from PyQt5.QtCore import QMimeData, Qt
-from PyQt5.QtGui import QDrag, QIcon
-from PyQt5.QtWidgets import QAbstractItemView, QListWidgetItem, QVBoxLayout, QWidget
-from qfluentwidgets import FluentIcon, ListWidget, isDarkTheme
+from PySide6.QtCore import QMimeData, Qt
+from PySide6.QtGui import QDrag, QIcon
+from PySide6.QtWidgets import QAbstractItemView, QListWidgetItem, QVBoxLayout, QWidget
 
 from chemunited.shared.editor.parameters.main import field_info_to_build_mode
 from chemunited.shared.icon import OrchestratorIcon
@@ -23,6 +22,7 @@ from chemunited.shared.widgets.base_mode_editor.cards.builder_models import (
     PhysicalQuantitiesMode,
     StringVariableBuildMode,
 )
+from chemunited.shared.widgets.qt_widgets import AppIcon, ListWidget, isDarkTheme
 from chemunited.utils.files import load_class
 
 
@@ -30,7 +30,7 @@ def _build_mode_icon(mode: BasicVariableBuildMode | None) -> QIcon:
     if isinstance(mode, IntVariableBuildMode):
         return OrchestratorIcon.INTEGER.icon()
     if isinstance(mode, FloatVariableBuildMode):
-        return FluentIcon.SKIP_BACK.icon()
+        return AppIcon.SKIP_BACK.icon()
     if isinstance(mode, PhysicalQuantitiesMode):
         return OrchestratorIcon.MEASURE.icon()
     if isinstance(mode, StringVariableBuildMode):
@@ -45,7 +45,7 @@ def _build_mode_icon(mode: BasicVariableBuildMode | None) -> QIcon:
 
 
 class _DragListWidget(ListWidget):
-    """qfluentwidgets ListWidget that exposes the dragged item as plain text."""
+    """Qt ListWidget that exposes the dragged item as plain text."""
 
     MIME = "application/x-chemunited-parameter-field"
     PATH_MIME = "application/x-chemunited-parameter-source-path"
@@ -53,9 +53,9 @@ class _DragListWidget(ListWidget):
     def __init__(self, path: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setDragEnabled(True)
-        self.setDragDropMode(QAbstractItemView.DragOnly)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.setDefaultDropAction(Qt.CopyAction)  # type: ignore[attr-defined]
-        self.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._path = path
 
     def startDrag(self, _supported_actions) -> None:  # type: ignore[override]
@@ -82,7 +82,7 @@ class _DragListWidget(ListWidget):
             drag.setPixmap(pixmap)
             drag.setHotSpot(item_rect.topLeft())
 
-        drag.exec_(Qt.CopyAction)  # type: ignore[attr-defined]
+        drag.exec(Qt.CopyAction)  # type: ignore[attr-defined]
 
 
 class ParameterDragableList(QWidget):
@@ -153,7 +153,7 @@ class ParameterDragableList(QWidget):
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     window = ParameterDragableList(

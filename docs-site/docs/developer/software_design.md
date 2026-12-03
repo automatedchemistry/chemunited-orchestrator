@@ -14,7 +14,7 @@ save as: <code>docs/_static/suite_architecture.svg</code>, then replace this blo
 <code>![Alt text](../_static/suite_architecture.svg)</code>
 </div>
 
-* **chemunited-orchestrator** — the PyQt5 desktop GUI. Authors the project's files (platform drawing, protocols,
+* **chemunited-orchestrator** — the PySide6 desktop GUI. Authors the project's files (platform drawing, protocols,
   connectivity associations) and is the only piece most users ever open directly.
 * **chemunited-core** — the shared data model for components and connections that both the workflow engine and
   simulation engine compile against.

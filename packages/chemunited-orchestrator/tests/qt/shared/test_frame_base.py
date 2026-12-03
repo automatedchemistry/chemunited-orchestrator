@@ -1,8 +1,8 @@
-from PyQt5.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel
 from pytestqt.qtbot import QtBot
-from qfluentwidgets import FluentIcon
 
 from chemunited.shared.widgets.frame_base import FrameBase
+from chemunited.shared.widgets.qt_widgets import AppIcon
 
 
 def test_switch_to_reopens_collapsed_option_pane(qtbot: QtBot):
@@ -11,8 +11,8 @@ def test_switch_to_reopens_collapsed_option_pane(qtbot: QtBot):
     second = QLabel("Second panel")
     qtbot.addWidget(frame)
 
-    frame.addSubInterface(first, FluentIcon.EDIT, "First")
-    frame.addSubInterface(second, FluentIcon.VIEW, "Second")
+    frame.addSubInterface(first, AppIcon.EDIT, "First")
+    frame.addSubInterface(second, AppIcon.VIEW, "Second")
     frame.resize(1200, 720)
     frame.show()
     qtbot.waitExposed(frame)
@@ -31,7 +31,7 @@ def test_switch_to_reopens_collapsed_option_pane(qtbot: QtBot):
 def test_panes_laid_out_while_hidden_open_once_shown(qtbot: QtBot):
     frame = FrameBase(graph=QLabel("Graph"), workflow=QLabel("Workflow"))
     qtbot.addWidget(frame)
-    frame.addSubInterface(QLabel("Panel"), FluentIcon.EDIT, "Panel")
+    frame.addSubInterface(QLabel("Panel"), AppIcon.EDIT, "Panel")
     # The deferred size resets run while the frame is still off screen, like a
     # window built at start-up and shown later.
     qtbot.wait(10)

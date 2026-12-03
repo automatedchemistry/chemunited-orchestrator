@@ -1,12 +1,12 @@
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont
-from PyQt5.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
-from qfluentwidgets import StrongBodyLabel
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from chemunited.protocols.workflows.controller import WorkflowController
 from chemunited.protocols.workflows.process_workflow import ProcessWorkflow
 from chemunited.protocols.workflows.workflow_frames import WorkflowGraph
 from chemunited.shared.enums import WindowCategory
+from chemunited.shared.widgets.qt_widgets import StrongBodyLabel
 
 
 class WorkflowsWidget(QWidget):
@@ -105,7 +105,7 @@ class WorkflowsWidget(QWidget):
         self.controllers.pop(name, None)
         self.stacked_graphs.removeWidget(graph_widget)
         graph_widget.setParent(None)
-        graph_widget.deleteLater()  # Completely release PyQt C++ memory
+        graph_widget.deleteLater()  # Completely release Qt C++ memory
 
         # If we accidentally deleted the active process, fallback to next existing process
         if self.actual_process == name:
@@ -158,7 +158,7 @@ if __name__ == "__main__":
     """Example"""
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     graph = ProcessWorkflow()

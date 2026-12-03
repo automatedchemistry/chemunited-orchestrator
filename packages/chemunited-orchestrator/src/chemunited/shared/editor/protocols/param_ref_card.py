@@ -1,25 +1,25 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
     QHBoxLayout,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import (
+
+from chemunited.shared.widgets.base_mode_editor.cards.base_card import BaseFieldCard
+from chemunited.shared.widgets.qt_widgets import (
     Action,
+    AppIcon,
     CaptionLabel,
-    FluentIcon,
     PushButton,
     RoundMenu,
     StrongBodyLabel,
     TransparentToolButton,
     isDarkTheme,
 )
-
-from chemunited.shared.widgets.base_mode_editor.cards.base_card import BaseFieldCard
 
 QT_ALIGN_LEFT = getattr(Qt, "AlignLeft")
 QT_ALIGN_VCENTER = getattr(Qt, "AlignVCenter")
@@ -68,7 +68,7 @@ class ParamRefCard(QWidget):
         header.addWidget(self._title_label, alignment=QT_ALIGN_VCENTER)
         header.addStretch()
 
-        self._ref_button = TransparentToolButton(FluentIcon.LINK, self)
+        self._ref_button = TransparentToolButton(AppIcon.LINK, self)
         self._ref_button.setFixedSize(22, 22)
         self._ref_button.setToolTip("Bind to a process parameter reference")
         self._ref_button.setVisible(False)
@@ -79,7 +79,9 @@ class ParamRefCard(QWidget):
 
         # ── Stacked area: page 0 = wrapped card, page 1 = reference label ─
         self._stack = QStackedWidget(self)
-        self._stack.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        self._stack.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
 
         # Page 0: original card (re-parented into this widget)
         self._wrapped.setParent(self._stack)
@@ -135,7 +137,7 @@ class ParamRefCard(QWidget):
         menu = RoundMenu(parent=self)
         menu.addAction(
             Action(
-                FluentIcon.CLOSE,
+                AppIcon.CLOSE,
                 "None (use literal value)",
                 triggered=self.clear_reference,
             )
@@ -145,7 +147,7 @@ class ParamRefCard(QWidget):
         for label, ref in self._options:
             menu.addAction(
                 Action(
-                    FluentIcon.LINK,
+                    AppIcon.LINK,
                     label,
                     triggered=lambda _checked=False, r=ref: self.set_reference(r),
                 )

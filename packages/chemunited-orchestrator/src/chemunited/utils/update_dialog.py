@@ -4,20 +4,19 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-from PyQt5.QtCore import QThread, pyqtSignal
-from PyQt5.QtWidgets import QPlainTextEdit, QVBoxLayout
-from qfluentwidgets import FluentIcon, PushButton, StrongBodyLabel
-from qframelesswindow import FramelessDialog
+from PySide6.QtCore import QThread, Signal
+from PySide6.QtWidgets import QDialog, QPlainTextEdit, QVBoxLayout
 
 from chemunited.shared.widgets.app_theme import ThemedChromeMixin
+from chemunited.shared.widgets.qt_widgets import AppIcon, PushButton, StrongBodyLabel
 
 if TYPE_CHECKING:
     from chemunited.utils.version_check import UpdateAvailable
 
 
 class PipUpgradeThread(QThread):
-    output_line: pyqtSignal = pyqtSignal(str)
-    finished_with_code: pyqtSignal = pyqtSignal(int)
+    output_line: Signal = Signal(str)
+    finished_with_code: Signal = Signal(int)
 
     def __init__(self, packages: list[str], parent=None) -> None:
         super().__init__(parent)
@@ -37,16 +36,16 @@ class PipUpgradeThread(QThread):
         self.finished_with_code.emit(proc.returncode)
 
 
-class UpdateDialog(ThemedChromeMixin, FramelessDialog):
+class UpdateDialog(ThemedChromeMixin, QDialog):
     def __init__(self, updates: list[UpdateAvailable], parent=None) -> None:
         super().__init__(parent=parent)
         self.setWindowTitle("Update Packages")
-        self.setResizeEnabled(True)
+        self.setSizeGripEnabled(True)
 
         packages = [u.package for u in updates]
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, self.titleBar.height() + 16, 16, 16)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         self._header = StrongBodyLabel("Installing updates…", self)
@@ -58,7 +57,7 @@ class UpdateDialog(ThemedChromeMixin, FramelessDialog):
         self._output.setMinimumWidth(520)
         layout.addWidget(self._output)
 
-        self._close_btn = PushButton(FluentIcon.CLOSE, "Close", self)
+        self._close_btn = PushButton(AppIcon.CLOSE, "Close", self)
         self._close_btn.setEnabled(False)
         self._close_btn.clicked.connect(self.accept)
         layout.addWidget(self._close_btn)

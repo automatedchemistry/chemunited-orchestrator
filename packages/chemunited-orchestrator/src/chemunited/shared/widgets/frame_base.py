@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
@@ -14,7 +14,12 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import FluentIcon, NavigationInterface, NavigationItemPosition
+
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    NavigationInterface,
+    NavigationItemPosition,
+)
 
 
 class FrameBase(QFrame):
@@ -62,7 +67,7 @@ class FrameBase(QFrame):
 
     def _build_host_frame(self) -> tuple[QFrame, QVBoxLayout]:
         frame = QFrame(self)
-        frame.setFrameShape(QFrame.NoFrame)
+        frame.setFrameShape(QFrame.Shape.NoFrame)
 
         layout = QVBoxLayout(frame)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -284,16 +289,16 @@ if __name__ == "__main__":
     frame.setWindowTitle("FrameBase Example")
     frame.addSubInterface(
         _placeholder("Inspector Panel", "#EEF2FF"),
-        FluentIcon.EDIT,
+        AppIcon.EDIT,
         "Inspector",
     )
     frame.addSubInterface(
         _placeholder("Layers Panel", "#ECFDF5"),
-        FluentIcon.VIEW,
+        AppIcon.VIEW,
         "Layers",
     )
     frame.addNavigationAction(
-        FluentIcon.SAVE,
+        AppIcon.SAVE,
         "Save",
         onClick=lambda: print("Save clicked"),
         position=NavigationItemPosition.BOTTOM,
@@ -301,4 +306,4 @@ if __name__ == "__main__":
     frame.resize(1200, 720)
     frame.show()
 
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

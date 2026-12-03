@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import QTimer
-from PyQt5.QtWidgets import QWidget
-from qfluentwidgets import StateToolTip
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QWidget
+
+from chemunited.shared.widgets.qt_widgets import StateToolTip
 
 
 class BusyStatusController:

@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING, Any
 
-from PyQt5.QtCore import QObject, Qt
-from qfluentwidgets import InfoBar, InfoBarPosition
+from PySide6.QtCore import QObject, Qt
 
 from chemunited.elements.access import Components, Connections
 from chemunited.elements.display import LcdDisplayItem
@@ -9,6 +8,7 @@ from chemunited.elements.reactions import ReactionDefinition
 from chemunited.protocols.workflows import ProcessWorkflow
 from chemunited.shared.enums import SetupStepMode, WindowCategory
 from chemunited.shared.logger_queue import LOG_QUEUE
+from chemunited.shared.widgets.qt_widgets import InfoBar, InfoBarPosition
 
 if TYPE_CHECKING:
     from chemunited.setup import SetupWindow

@@ -5,8 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal, Sequence
 
-from PyQt5.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QVBoxLayout
-from qfluentwidgets import (
+from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QVBoxLayout
+
+from chemunited.shared.widgets.qt_widgets import (
     BodyLabel,
     ComboBox,
     DoubleSpinBox,

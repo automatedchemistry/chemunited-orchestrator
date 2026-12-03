@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import TYPE_CHECKING
 
-from PyQt5.QtCore import QItemSelectionModel, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QPainter, QPen
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QItemSelectionModel, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
     QGridLayout,
@@ -22,13 +22,15 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import (
+
+from chemunited.orchestrator.inventory_state import ensure_air_defaults
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     BodyLabel,
     CaptionLabel,
     CardWidget,
     ComboBox,
     DoubleSpinBox,
-    FluentIcon,
     InfoBar,
     InfoBarPosition,
     PrimaryPushButton,
@@ -39,8 +41,6 @@ from qfluentwidgets import (
     TableWidget,
     ToolButton,
 )
-
-from chemunited.orchestrator.inventory_state import ensure_air_defaults
 from chemunited_core.common.enums import PhaseKind
 from chemunited_core.components.internals import InventoryNode
 from chemunited_core.compounds import COMPOUNDS, VolumeContentBase
@@ -136,7 +136,7 @@ class _CapacityBar(QWidget):
         self._gas = 0.0
         self._capacity: float | None = None
         self.setFixedHeight(14)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def set_values(
         self,
@@ -152,7 +152,7 @@ class _CapacityBar(QWidget):
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = self.rect().adjusted(1, 1, -1, -1)
         painter.setBrush(QColor(120, 120, 120, 28))
         painter.setPen(QPen(QColor(120, 120, 120, 100), 1))
@@ -197,8 +197,8 @@ class _CapacityBar(QWidget):
 
 
 class _CompositionRow(QFrame):
-    changed = pyqtSignal()
-    remove_requested = pyqtSignal(str)
+    changed = Signal()
+    remove_requested = Signal(str)
 
     def __init__(
         self,
@@ -240,7 +240,7 @@ class _CompositionRow(QFrame):
             )
         layout.addWidget(self.unit_combo, 0, 2)
 
-        self.remove_button = ToolButton(FluentIcon.REMOVE, self)
+        self.remove_button = ToolButton(AppIcon.REMOVE, self)
         self.remove_button.setToolTip(f"Remove {compound_name}")
         self.remove_button.setFixedSize(34, 34)
         layout.addWidget(self.remove_button, 0, 3)
@@ -330,8 +330,8 @@ class _CompositionRow(QFrame):
 
 
 class _PhaseEditor(CardWidget):
-    changed = pyqtSignal()
-    volume_changed = pyqtSignal(float)
+    changed = Signal()
+    volume_changed = Signal(float)
 
     def __init__(
         self,
@@ -375,7 +375,7 @@ class _PhaseEditor(CardWidget):
         add_row = QHBoxLayout()
         self.add_combo = ComboBox(self)
         self.add_combo.setMinimumWidth(150)
-        self.add_button = PushButton(FluentIcon.ADD, "Add compound", self)
+        self.add_button = PushButton(AppIcon.ADD, "Add compound", self)
         add_row.addWidget(self.add_combo, stretch=1)
         add_row.addWidget(self.add_button)
         layout.addLayout(add_row)
@@ -562,7 +562,7 @@ class InventoryWorkspace(QWidget):
         title_row.addStretch()
         self.discard_button = PushButton("Discard changes", self)
         self.apply_button = PrimaryPushButton(
-            FluentIcon.ACCEPT,
+            AppIcon.ACCEPT,
             "Apply changes",
             self,
         )
@@ -585,9 +585,9 @@ class InventoryWorkspace(QWidget):
         self.table = TableWidget(overview)
         self.table.setColumnCount(len(self._HEADERS))
         self.table.setHorizontalHeaderLabels(self._HEADERS)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.verticalHeader().setVisible(False)
         self.table.setAlternatingRowColors(True)
         self.table.horizontalHeader().setStretchLastSection(True)
@@ -604,7 +604,7 @@ class InventoryWorkspace(QWidget):
         for text in ("Both phases", "Liquid only", "Gas only"):
             self.bulk_scope_combo.addItem(text, userData=text)
         self.bulk_button = PushButton(
-            FluentIcon.COPY,
+            AppIcon.COPY,
             "Apply active to selection",
             overview,
         )
@@ -621,7 +621,7 @@ class InventoryWorkspace(QWidget):
 
         editor_scroll = QScrollArea(self.splitter)
         editor_scroll.setWidgetResizable(True)
-        editor_scroll.setFrameShape(QFrame.NoFrame)
+        editor_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.editor_content = QWidget(editor_scroll)
         editor_scroll.setWidget(self.editor_content)
         editor_layout = QVBoxLayout(self.editor_content)

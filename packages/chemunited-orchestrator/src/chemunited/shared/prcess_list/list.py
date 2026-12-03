@@ -3,9 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from loguru import logger
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QAbstractItemView, QListWidgetItem, QVBoxLayout, QWidget
-from qfluentwidgets import ListWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QAbstractItemView, QListWidgetItem, QVBoxLayout, QWidget
+
+from chemunited.shared.widgets.qt_widgets import ListWidget
 
 from .item import ProcessItem
 
@@ -13,8 +14,8 @@ from .item import ProcessItem
 class ProcessList(QWidget):
     """Foundation class designed to be subclassed. Owns all logic and dispatch."""
 
-    selection_changed = pyqtSignal(str)  # name of selected item, or "" if deselected
-    process_renamed = pyqtSignal(str, str)  # (old_name, new_name)
+    selection_changed = Signal(str)  # name of selected item, or "" if deselected
+    process_renamed = Signal(str, str)  # (old_name, new_name)
 
     def __init__(self, data: dict, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -25,7 +26,7 @@ class ProcessList(QWidget):
         self._dispatch: dict[str, Callable[[str], None]] = {}
 
         self._list_widget = ListWidget(self)
-        self._list_widget.setDragDropMode(QAbstractItemView.InternalMove)
+        self._list_widget.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -43,14 +44,14 @@ class ProcessList(QWidget):
             self.selection_changed.emit("")  # type: ignore[attr-defined]
             return
         widget = self._list_widget.itemWidget(current)
-        self.selection_changed.emit(widget.name if widget is not None else "")  # type: ignore[attr-defined]
+        self.selection_changed.emit(widget.name if isinstance(widget, ProcessItem) else "")  # type: ignore[attr-defined]
 
     def _on_edit_started(self, process_name: str) -> None:
         new_item: ProcessItem | None = None
         for i in range(self._list_widget.count()):
             list_item = self._list_widget.item(i)
             widget = self._list_widget.itemWidget(list_item)
-            if widget is not None and widget.name == process_name:
+            if isinstance(widget, ProcessItem) and widget.name == process_name:
                 new_item = widget
                 break
 
@@ -79,7 +80,7 @@ class ProcessList(QWidget):
             for i in range(self._list_widget.count()):
                 list_item = self._list_widget.item(i)
                 widget = self._list_widget.itemWidget(list_item)
-                if widget is not None:
+                if isinstance(widget, ProcessItem):
                     widget.enable_rename()
 
     def add_items_option(self, name: str, icon, tip: str) -> None:
@@ -87,7 +88,7 @@ class ProcessList(QWidget):
         for i in range(self._list_widget.count()):
             list_item = self._list_widget.item(i)
             widget = self._list_widget.itemWidget(list_item)
-            if widget is not None:
+            if isinstance(widget, ProcessItem):
                 widget.add_option(name, icon, tip)
 
     # ------------------------------------------------------------------
@@ -99,14 +100,14 @@ class ProcessList(QWidget):
         if current is None:
             return None
         widget = self._list_widget.itemWidget(current)
-        return widget.name if widget is not None else None
+        return widget.name if isinstance(widget, ProcessItem) else None
 
     def names(self) -> list[str]:
         result = []
         for i in range(self._list_widget.count()):
             list_item = self._list_widget.item(i)
             widget = self._list_widget.itemWidget(list_item)
-            if widget is not None:
+            if isinstance(widget, ProcessItem):
                 result.append(widget.name)
         return result
 
@@ -118,7 +119,7 @@ class ProcessList(QWidget):
             for i in range(self._list_widget.count()):
                 list_item = self._list_widget.item(i)
                 widget = self._list_widget.itemWidget(list_item)
-                if widget is not None and widget.name == name:
+                if isinstance(widget, ProcessItem) and widget.name == name:
                     self._remove_row(i)
                     break
 
@@ -147,7 +148,7 @@ class ProcessList(QWidget):
         if list_item is None:
             return
         widget = self._list_widget.itemWidget(list_item)
-        if widget is not None:
+        if isinstance(widget, ProcessItem):
             self._list_widget.removeItemWidget(list_item)
             widget.setParent(None)
             widget.deleteLater()

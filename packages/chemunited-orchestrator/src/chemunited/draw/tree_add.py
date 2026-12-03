@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import QByteArray, QFile, QMimeData, QRectF, QSize, Qt
-from PyQt5.QtGui import QColor, QDrag, QFont, QIcon, QPainter, QPixmap
-from PyQt5.QtSvg import QSvgRenderer
-from PyQt5.QtWidgets import (
+from collections.abc import Sequence
+
+from PySide6.QtCore import QByteArray, QFile, QMimeData, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QDrag, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
     QHBoxLayout,
@@ -13,10 +15,10 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import TreeWidget
 
 from chemunited.elements.component import list_components
 from chemunited.shared.icon import OrchestratorIcon
+from chemunited.shared.widgets.qt_widgets import TreeWidget
 from chemunited_core.components.enums import ComponentType
 from chemunited_core.figure_registry import COMPONENTS, get_figure_path
 
@@ -68,7 +70,7 @@ def _lcd_icon(size: int = 64) -> QIcon:
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)  # type: ignore[attr-defined]
     painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.setPen(Qt.NoPen)  # type: ignore[attr-defined]
     painter.setBrush(QColor("#000000"))
     body = QRectF(2, size * 0.25, size - 4, size * 0.5)
@@ -97,7 +99,7 @@ class AppCard(QFrame):
         self.setObjectName("appCard")
         self.setAttribute(Qt.WA_StyledBackground, True)  # type: ignore[attr-defined]
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)  # type: ignore[attr-defined]
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(72)
 
         root = QHBoxLayout(self)
@@ -178,9 +180,9 @@ class TreeAddItem(TreeWidget):
         self.setIconSize(self._icon_size)
         self.setIndentation(12)
         self.setUniformRowHeights(False)
-        self.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setDragEnabled(True)
-        self.setDragDropMode(QAbstractItemView.DragOnly)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.setDefaultDropAction(Qt.CopyAction)  # type: ignore[attr-defined]
         self.setExpandsOnDoubleClick(True)
 
@@ -274,7 +276,7 @@ class TreeAddItem(TreeWidget):
     def mimeTypes(self) -> list[str]:
         return [self.MIME]
 
-    def mimeData(self, items: list[QTreeWidgetItem]) -> QMimeData | None:
+    def mimeData(self, items: Sequence[QTreeWidgetItem]) -> QMimeData:
         component_item = next(
             (
                 item
@@ -284,11 +286,11 @@ class TreeAddItem(TreeWidget):
             None,
         )
         if component_item is None:
-            return None
+            return QMimeData()
 
         payload = component_item.data(0, self.ROLE_PAYLOAD)
         if not payload:
-            return None
+            return QMimeData()
 
         mime_data = QMimeData()
         mime_data.setData(self.MIME, str(payload).encode("utf-8"))
@@ -301,7 +303,7 @@ class TreeAddItem(TreeWidget):
             return
 
         mime_data = self.mimeData([item])
-        if mime_data is None:
+        if not mime_data.hasText():
             return
 
         drag = QDrag(self)
@@ -317,15 +319,15 @@ class TreeAddItem(TreeWidget):
             drag.setPixmap(pixmap)
             drag.setHotSpot(pixmap.rect().center())
 
-        drag.exec_(Qt.CopyAction)  # type: ignore[attr-defined]
+        drag.exec(Qt.CopyAction)  # type: ignore[attr-defined]
 
 
 if __name__ == "__main__":
     import sys
 
-    from PyQt5.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
     tree = TreeAddItem()
     tree.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

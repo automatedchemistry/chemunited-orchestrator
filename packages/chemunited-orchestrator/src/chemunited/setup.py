@@ -2,12 +2,13 @@ import sys
 from pathlib import Path
 from typing import Any, override
 
-from PyQt5.QtCore import QStandardPaths, QTimer, pyqtSlot
-from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import QFileDialog, QMessageBox
-from qfluentwidgets import (
+from PySide6.QtCore import QStandardPaths, QTimer, Slot
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from chemunited.shared.widgets.qt_widgets import (
     Action,
-    FluentIcon,
+    AppIcon,
     NavigationItemPosition,
     RoundMenu,
     Theme,
@@ -134,7 +135,7 @@ class SetupWindow(MainWindowBase):
         self.project_menu = RoundMenu(parent=self)
         self.project_menu_button = self.navigationInterface.addItem(
             routeKey="project_menu",
-            icon=FluentIcon.FOLDER,
+            icon=AppIcon.FOLDER,
             text="Project",
             onClick=self._show_project_menu,
             selectable=True,
@@ -183,8 +184,8 @@ class SetupWindow(MainWindowBase):
         self.mcp_project_action.triggered.connect(self.toggle_mcp_service)
         self.project_menu.addAction(self.mcp_project_action)
 
-        self.save_project_action = Action(FluentIcon.SAVE, "Save Project", self)
-        self.save_project_action.setShortcut(QKeySequence.Save)
+        self.save_project_action = Action(AppIcon.SAVE, "Save Project", self)
+        self.save_project_action.setShortcut(QKeySequence.StandardKey.Save)
         self.save_project_action.triggered.connect(self.save)
         self.project_menu.addAction(self.save_project_action)
         self.addAction(self.save_project_action)
@@ -192,7 +193,7 @@ class SetupWindow(MainWindowBase):
         self.project_menu.addSeparator()
 
         self.create_shortcut_action = Action(
-            FluentIcon.APPLICATION, "Create Desktop Shortcut...", self
+            AppIcon.APPLICATION, "Create Desktop Shortcut...", self
         )
         self.create_shortcut_action.triggered.connect(self.create_desktop_shortcut)
         self.create_shortcut_action.setVisible(IS_WINDOWS)
@@ -218,7 +219,7 @@ class SetupWindow(MainWindowBase):
         self.theme_menu = RoundMenu(parent=self)
         self.theme_menu_button = self.navigationInterface.addItem(
             routeKey="theme_menu",
-            icon=FluentIcon.PALETTE,
+            icon=AppIcon.PALETTE,
             text="Theme",
             onClick=self._show_theme_menu,
             selectable=True,
@@ -264,13 +265,13 @@ class SetupWindow(MainWindowBase):
 
         recent_projects = self.orchestrator.recent_projects.prune_missing()
         if not recent_projects:
-            empty_action = Action(FluentIcon.INFO, "No Recent Files", self)
+            empty_action = Action(AppIcon.INFO, "No Recent Files", self)
             empty_action.setEnabled(False)
             self.recent_projects_menu.addAction(empty_action)
             return
 
         for project_path in recent_projects:
-            action = Action(FluentIcon.DOCUMENT, project_path.name, self)
+            action = Action(AppIcon.DOCUMENT, project_path.name, self)
             action.setToolTip(str(project_path))
             action.triggered.connect(
                 lambda checked=False, path=project_path: self.open_recent_project(path)
@@ -294,13 +295,13 @@ class SetupWindow(MainWindowBase):
 
         self.drawFrame.addSubInterface(
             self.tree_add,
-            FluentIcon.ADD,
+            AppIcon.ADD,
             "Add",
             NavigationItemPosition.TOP,
         )
 
         self.drawFrame.addNavigationAction(
-            icon=FluentIcon.SAVE,
+            icon=AppIcon.SAVE,
             text="Save",
             onClick=self.save,
             position=NavigationItemPosition.BOTTOM,
@@ -311,7 +312,7 @@ class SetupWindow(MainWindowBase):
             widget=self.drawFrame,
             objectName="drawFrame",
             text="Draw",
-            icon=FluentIcon.EDIT,
+            icon=AppIcon.EDIT,
         )
 
         self.protocolFrame.setGraphWidget(self.protocolGraph)
@@ -327,7 +328,7 @@ class SetupWindow(MainWindowBase):
         )
 
         self.protocolFrame.addNavigationAction(
-            icon=FluentIcon.SAVE,
+            icon=AppIcon.SAVE,
             text="Save",
             onClick=self.save,
             position=NavigationItemPosition.BOTTOM,
@@ -361,7 +362,7 @@ class SetupWindow(MainWindowBase):
             widget=self.protocolFrame,
             objectName="protocolFrame",
             text="Protocol",
-            icon=FluentIcon.MOVIE,
+            icon=AppIcon.MOVIE,
         )
 
         self.connectivityFrame.setGraphWidget(self.connectivityGraph)
@@ -382,7 +383,7 @@ class SetupWindow(MainWindowBase):
         )
 
         self.connectivityFrame.addNavigationAction(
-            icon=FluentIcon.SAVE,
+            icon=AppIcon.SAVE,
             text="Save",
             onClick=self.save,
             position=NavigationItemPosition.BOTTOM,
@@ -393,14 +394,14 @@ class SetupWindow(MainWindowBase):
             widget=self.connectivityFrame,
             objectName="connectivityFrame",
             text="Connectivity",
-            icon=FluentIcon.CONNECT,
+            icon=AppIcon.CONNECT,
         )
 
         self.SegmentWindow.addSubInterface(
             widget=self.preRunFrame,
             objectName="preRunFrame",
             text="Run",
-            icon=FluentIcon.ACCEPT_MEDIUM,
+            icon=AppIcon.ACCEPT_MEDIUM,
         )
 
         self.addSubInterface(
@@ -421,7 +422,7 @@ class SetupWindow(MainWindowBase):
         )
         self.addSubInterface(
             self.inventory_widget,
-            FluentIcon.LIBRARY,
+            AppIcon.LIBRARY,
             "Inventory",
             position=NavigationItemPosition.BOTTOM,
             tooltip="Simulation: Manage inventory items",
@@ -437,7 +438,7 @@ class SetupWindow(MainWindowBase):
 
         self._update_nav_item = self.navigationInterface.addItem(
             routeKey="package_updates",
-            icon=FluentIcon.SYNC,
+            icon=AppIcon.SYNC,
             text="Updates",
             onClick=self._on_update_clicked,
             position=NavigationItemPosition.BOTTOM,
@@ -471,14 +472,16 @@ class SetupWindow(MainWindowBase):
             self.refresh_project_action.setEnabled(False)
 
     def create_desktop_shortcut(self) -> None:
-        desktop = QStandardPaths.writableLocation(QStandardPaths.DesktopLocation)
+        desktop = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DesktopLocation
+        )
         if not desktop or not Path(desktop).is_dir():
             desktop = str(Path.home())
         destination = QFileDialog.getExistingDirectory(
             self,
             "Choose shortcut location",
             desktop,
-            QFileDialog.ShowDirsOnly,
+            QFileDialog.Option.ShowDirsOnly,
         )
         if not destination:
             return
@@ -489,10 +492,10 @@ class SetupWindow(MainWindowBase):
                 self,
                 "Replace shortcut?",
                 f"{shortcut_path.name} already exists. Replace it?",
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
+            if answer != QMessageBox.StandardButton.Yes:
                 return
 
         self.create_shortcut_action.setEnabled(False)
@@ -621,7 +624,7 @@ class SetupWindow(MainWindowBase):
     def _on_update_clicked(self) -> None:
         from chemunited.utils.update_dialog import UpdateDialog
 
-        UpdateDialog(self._pending_updates, parent=self).exec_()
+        UpdateDialog(self._pending_updates, parent=self).exec()
 
     def closeEvent(self, a0):
         if self.SimulateWindowReport.export_in_progress:
@@ -652,7 +655,7 @@ class SetupWindow(MainWindowBase):
         )
         QTimer.singleShot(0, self.close)  # type: ignore[arg-type]  # Qt discards the bool return
 
-    @pyqtSlot(str)
+    @Slot(str)
     def _on_current_widget_changed(self, _route_key: str) -> None:
         current_widget = self.SegmentWindow.stackedWidget.currentWidget()
         classification = getattr(current_widget, "classification", None)

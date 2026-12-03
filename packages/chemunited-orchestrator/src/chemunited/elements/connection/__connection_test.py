@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 
-from PyQt5.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 from chemunited.elements.component.graph_item import GraphComponent
 from chemunited.elements.connection.connection import HydraulicConnectionItem
@@ -121,7 +121,7 @@ def main() -> None:
     scene.addItem(connection)
     view = GraphCore(scene)
     view.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 
 if __name__ == "__main__":

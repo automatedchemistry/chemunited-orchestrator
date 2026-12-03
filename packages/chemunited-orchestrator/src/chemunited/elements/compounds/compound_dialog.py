@@ -1,10 +1,15 @@
 from __future__ import annotations
 
-from PyQt5.QtCore import QStringListModel, Qt
-from PyQt5.QtWidgets import QCompleter, QHBoxLayout
-from qfluentwidgets import FluentIcon, InfoBar, InfoBarPosition, PushButton
+from PySide6.QtCore import QStringListModel, Qt
+from PySide6.QtWidgets import QCompleter, QHBoxLayout
 
 from chemunited.shared.widgets.base_mode_editor import BaseModeDialog
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
+    InfoBar,
+    InfoBarPosition,
+    PushButton,
+)
 from chemunited_core.compounds import ChemicalEntity
 
 from . import coolprop_lookup
@@ -41,7 +46,7 @@ class CompoundDialog(BaseModeDialog):
         action_row.setContentsMargins(0, 0, 0, 0)
 
         self.fill_from_coolprop_button = PushButton(
-            FluentIcon.SYNC,
+            AppIcon.SYNC,
             "Fill from CoolProp",
             self,
         )

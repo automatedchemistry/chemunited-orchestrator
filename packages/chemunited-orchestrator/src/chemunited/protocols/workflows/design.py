@@ -1,6 +1,6 @@
 from enum import Enum
 
-from qfluentwidgets import isDarkTheme
+from chemunited.shared.widgets.qt_widgets import isDarkTheme
 
 
 class NodeState(str, Enum):

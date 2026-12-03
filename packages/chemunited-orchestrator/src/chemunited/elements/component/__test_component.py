@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 
-from PyQt5.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 from chemunited.elements.component.component_factory import list_components
 from chemunited.elements.component.graph_item import GraphComponent
@@ -61,4 +61,4 @@ if __name__ == "__main__":
 
     view = GraphCore(scene)
     view.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

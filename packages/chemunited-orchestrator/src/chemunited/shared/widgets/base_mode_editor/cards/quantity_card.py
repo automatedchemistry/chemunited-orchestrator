@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import math
 
-from PyQt5.QtWidgets import QHBoxLayout, QWidget
-from qfluentwidgets import ComboBox, DoubleSpinBox
+from PySide6.QtWidgets import QHBoxLayout, QWidget
 
+from chemunited.shared.widgets.qt_widgets import ComboBox, DoubleSpinBox
 from chemunited_quantities import (
     ChemQuantityValidator,
     ChemUnitQuantity,

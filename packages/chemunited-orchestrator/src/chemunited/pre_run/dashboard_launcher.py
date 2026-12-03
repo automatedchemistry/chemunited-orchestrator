@@ -16,9 +16,9 @@ from urllib import error as urllib_error
 from urllib import request as urllib_request
 
 from loguru import logger
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QFont
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
@@ -26,11 +26,12 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import (
+
+from chemunited.shared.widgets.qt_widgets import (
+    AppIcon,
     BodyLabel,
     CaptionLabel,
     CardWidget,
-    FluentIcon,
     InfoBar,
     InfoBarPosition,
     LineEdit,
@@ -105,8 +106,8 @@ class _SectionSeparator(QFrame):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setFrameShape(QFrame.HLine)
-        self.setFrameShadow(QFrame.Sunken)
+        self.setFrameShape(QFrame.Shape.HLine)
+        self.setFrameShadow(QFrame.Shadow.Sunken)
         self.setFixedHeight(1)
         self.setStyleSheet("QFrame { border: none; background: rgba(0, 0, 0, 0.08); }")
 
@@ -218,7 +219,7 @@ class DashBoardLauncherFrame(QFrame):
         self._launch_btn.setFixedHeight(40)
         layout.addWidget(self._launch_btn)
 
-        self._refresh_btn = TransparentPushButton(FluentIcon.SYNC, "Refresh Status")
+        self._refresh_btn = TransparentPushButton(AppIcon.SYNC, "Refresh Status")
         layout.addWidget(self._refresh_btn, 0, Qt.AlignHCenter)  # type: ignore[attr-defined]
 
         layout.addWidget(self._build_mcp_card())
@@ -655,7 +656,7 @@ class DashBoardLauncherFrame(QFrame):
         show_token = running and bool(self._launched_token)
         self._status_token_row.setVisible(show_token)
         if show_token:
-            self._status_token_label.setText(self._launched_token)
+            self._status_token_label.setText(self._launched_token or "")
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
