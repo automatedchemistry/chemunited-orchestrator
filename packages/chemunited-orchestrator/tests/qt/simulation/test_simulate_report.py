@@ -218,6 +218,62 @@ class TestSimRunWorkerOutcome:
         assert "Boom_1: the line is blocked" in widget._label.text()
 
 
+class TestSimServerStart:
+    def _start(self, tmp_path: Path, monkeypatch, popen) -> list[str]:
+        """Run the pipeline with no server on the port; return its failures."""
+        monkeypatch.setattr(simulate_report, "_is_port_in_use", lambda _port: False)
+        # The server never answers, so the pipeline stops right after starting it.
+        monkeypatch.setattr(
+            simulate_report, "_wait_for_api", lambda *_args, **_kwargs: False
+        )
+        monkeypatch.setattr(simulate_report.subprocess, "Popen", popen)
+        worker = SimRunWorker("Process", tmp_path)
+        failed: list[str] = []
+        worker.simulation_failed.connect(failed.append)
+        worker._run_pipeline()
+        return failed
+
+    @pytest.mark.parametrize(
+        "python", [["python.exe"], ["pythonw.exe", "-I"]], ids=["pip", "installed"]
+    )
+    def test_server_runs_as_a_module_of_this_python(
+        self, qtbot: QtBot, tmp_path: Path, monkeypatch, python: list[str]
+    ) -> None:
+        monkeypatch.setattr(simulate_report, "python_command", lambda: python)
+        launched: list[list[str]] = []
+
+        failed = self._start(
+            tmp_path, monkeypatch, lambda args, **_kwargs: launched.append(args)
+        )
+
+        assert launched == [
+            [
+                *python,
+                "-m",
+                "chemunited_sim.cli.main",
+                str(tmp_path),
+                "--port",
+                "1472",
+                "--db",
+                str(tmp_path / "simulations"),
+                "--tray",
+            ]
+        ]
+        assert failed == ["Simulation server did not respond in time."]
+
+    def test_server_that_cannot_start_says_why(
+        self, qtbot: QtBot, tmp_path: Path, monkeypatch
+    ) -> None:
+        def popen(args, **_kwargs):
+            raise FileNotFoundError(2, "The system cannot find the file specified")
+
+        failed = self._start(tmp_path, monkeypatch, popen)
+
+        assert len(failed) == 1
+        assert failed[0].startswith("Could not start the simulation server")
+        assert "cannot find the file" in failed[0]
+
+
 class TestSimDbReaderLengthProfile:
     def test_length_profile_builds_staircase_with_zero_fill(
         self, tmp_path: Path

@@ -1,4 +1,5 @@
 import sys
+import webbrowser
 from pathlib import Path
 from typing import Any, override
 
@@ -13,6 +14,7 @@ from qfluentwidgets import (
     Theme,
 )
 
+from .bundle import app_version, bundled_python
 from .connectivity.graph import ConnectivityGraphicView
 from .connectivity.online_list import OnlineComponent
 from .draw.graph import DrawGraphicView
@@ -195,7 +197,8 @@ class SetupWindow(MainWindowBase):
             FluentIcon.APPLICATION, "Create Desktop Shortcut...", self
         )
         self.create_shortcut_action.triggered.connect(self.create_desktop_shortcut)
-        self.create_shortcut_action.setVisible(IS_WINDOWS)
+        # The Windows installer creates the shortcuts for the installed app.
+        self.create_shortcut_action.setVisible(IS_WINDOWS and bundled_python() is None)
         self.project_menu.addAction(self.create_shortcut_action)
 
         self.update_project_actions()
@@ -435,13 +438,20 @@ class SetupWindow(MainWindowBase):
         )
         self.switchTo(self.SegmentWindow)
 
+        # The installed app shows its version, the release date, until it
+        # finds a newer one.
+        installed_app = app_version()
         self._update_nav_item = self.navigationInterface.addItem(
             routeKey="package_updates",
             icon=FluentIcon.SYNC,
             text="Updates",
             onClick=self._on_update_clicked,
             position=NavigationItemPosition.BOTTOM,
-            tooltip="Checking for updates…",
+            tooltip=(
+                f"ChemUnited {installed_app}"
+                if installed_app
+                else "Checking for updates…"
+            ),
             selectable=False,
         )
         self._update_nav_item.setEnabled(False)
@@ -614,11 +624,31 @@ class SetupWindow(MainWindowBase):
 
     def _on_updates_found(self, updates: list) -> None:
         self._pending_updates = updates
-        lines = "\n".join(f"• {u.package}  {u.installed} → {u.latest}" for u in updates)
-        self._update_nav_item.setToolTip(f"Updates available:\n{lines}")
+        release = self._release_page()
+        if release is not None:
+            update = updates[0]
+            self._update_nav_item.setToolTip(
+                f"ChemUnited {update.latest} is available (you have "
+                f"{update.installed}). Click to open its download page."
+            )
+        else:
+            lines = "\n".join(
+                f"• {u.package}  {u.installed} → {u.latest}" for u in updates
+            )
+            self._update_nav_item.setToolTip(f"Updates available:\n{lines}")
         self._update_nav_item.setEnabled(True)
 
+    def _release_page(self) -> str | None:
+        """The page of the newer installer, when the installed app found one."""
+        return next((u.url for u in self._pending_updates if u.url), None)
+
     def _on_update_clicked(self) -> None:
+        # The installed app has no pip: it updates by running the new installer.
+        release = self._release_page()
+        if release is not None:
+            webbrowser.open(release)
+            return
+
         from chemunited.utils.update_dialog import UpdateDialog
 
         UpdateDialog(self._pending_updates, parent=self).exec_()

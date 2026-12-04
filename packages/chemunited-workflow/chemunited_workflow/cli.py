@@ -303,8 +303,10 @@ def serve(
         pythonw = _pythonw_executable()
         if pythonw is not None:
             args = [a for a in sys.argv[1:] if a != "--silent"]
+            # Keep isolation (-I, as the Windows installer's Python runs).
+            flags = ["-I"] if sys.flags.isolated else []
             subprocess.Popen(  # nosec B603
-                [str(pythonw), "-m", "chemunited_workflow.cli", *args],
+                [str(pythonw), *flags, "-m", "chemunited_workflow.cli", *args],
                 close_fds=True,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from loguru import logger
 from PyQt5.QtWidgets import QLineEdit
 from pytestqt.qtbot import QtBot
 
+from chemunited import bundle
 from chemunited.pre_run import dashboard_launcher
 from chemunited.pre_run.dashboard_launcher import DashBoardLauncherFrame
 
@@ -123,6 +125,55 @@ def test_launch_loads_the_open_project(qtbot: QtBot, monkeypatch, tmp_path):
 
     assert frame._build_args()[:5] == [*serve, str(tmp_path)]
     assert str(tmp_path) in frame._command_preview.text()
+
+
+def _installed(monkeypatch, tmp_path: Path) -> Path:
+    """Make this Python look like the Windows installer's; return its folder."""
+    python_dir = tmp_path / "python"
+    python_dir.mkdir()
+    marker = json.dumps({"app_version": "2026.12.04"})
+    (python_dir / bundle.MARKER).write_text(marker, encoding="utf-8")
+    monkeypatch.setattr(sys, "prefix", str(python_dir))
+    return python_dir
+
+
+def test_installed_app_runs_the_server_isolated(qtbot: QtBot, monkeypatch, tmp_path):
+    python_dir = _installed(monkeypatch, tmp_path)
+    frame = _make_frame(qtbot, monkeypatch)
+    frame._port_spin.setValue(4000)
+    frame._update_command_preview()
+
+    serve = ["-I", "-m", "chemunited_workflow.cli", "serve"]
+    options = frame._serve_options()
+    assert options[-2:] == ["--port", "4000"]
+    assert frame._build_args() == [sys.executable, *serve, *options]
+    # The preview names python.exe, so that a pasted command shows its output.
+    assert frame._command_preview.text() == dashboard_launcher._command_line(
+        [str(python_dir / "python.exe"), *serve, *options]
+    )
+
+
+def test_preview_outside_the_installer_names_the_console_script(
+    qtbot: QtBot, monkeypatch
+):
+    frame = _make_frame(qtbot, monkeypatch)
+    frame._port_spin.setValue(4000)
+    frame._update_command_preview()
+
+    options = frame._serve_options()
+    exe = (
+        "chemunited-workflow.exe" if sys.platform == "win32" else "chemunited-workflow"
+    )
+    assert frame._build_args() == [
+        sys.executable,
+        "-m",
+        "chemunited_workflow.cli",
+        "serve",
+        *options,
+    ]
+    assert frame._command_preview.text() == dashboard_launcher._command_line(
+        [exe, "serve", *options]
+    )
 
 
 def test_launch_opens_the_dashboard_once_it_answers(

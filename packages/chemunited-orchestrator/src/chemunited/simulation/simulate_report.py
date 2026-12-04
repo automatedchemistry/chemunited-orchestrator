@@ -4,7 +4,6 @@ import json
 import socket
 import sqlite3
 import subprocess
-import sys
 import time
 from collections import defaultdict
 from datetime import datetime
@@ -37,6 +36,7 @@ from qfluentwidgets import (
     isDarkTheme,
 )
 
+from chemunited.bundle import python_command
 from chemunited.orchestrator import Orchestrator
 from chemunited.shared.enums import WindowCategory
 from chemunited.shared.icon import OrchestratorIcon
@@ -75,10 +75,13 @@ Series = dict[str, tuple[list[float], list[float]]]
 # ---------------------------------------------------------------------------
 
 
-def _sim_server_executable() -> str:
-    scripts_dir = Path(sys.executable).parent
-    name = "chemunited-sim.exe" if sys.platform == "win32" else "chemunited-sim"
-    return str(scripts_dir / name)
+def _sim_server_command() -> list[str]:
+    """How to start chemunited-sim's server: as a module of this Python.
+
+    Running it with this interpreter works in every install, including the
+    Windows installer's, which has no chemunited-sim.exe launcher.
+    """
+    return [*python_command(), "-m", "chemunited_sim.cli.main"]
 
 
 def _is_port_in_use(port: int) -> bool:
@@ -324,13 +327,13 @@ class SimRunWorker(QThread):
         # 1. Ensure server is up
         self.status_changed.emit("Starting simulation server…")
         if not _is_port_in_use(_SIM_SERVER_PORT):
-            exe = _sim_server_executable()
+            command = _sim_server_command()
             sim_dir = self._project_path / "simulations"
             sim_dir.mkdir(parents=True, exist_ok=True)
             try:
-                subprocess.Popen(  # nosec B603 # shell=False; exe resolved from sys.executable's dir, args are ints/paths
+                subprocess.Popen(  # nosec B603 # shell=False; this Python running a fixed module, args are ints/paths
                     [
-                        exe,
+                        *command,
                         str(self._project_path),
                         "--port",
                         str(_SIM_SERVER_PORT),
@@ -341,9 +344,9 @@ class SimRunWorker(QThread):
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
-            except FileNotFoundError:
+            except OSError as exc:
                 self.simulation_failed.emit(
-                    f"chemunited-sim executable not found at: {exe}"
+                    f"Could not start the simulation server ({command[0]}): {exc}"
                 )
                 return
             if not _wait_for_api(_SIM_BASE_URL):

@@ -18,11 +18,15 @@ FlowChem's own tooling, following the FlowChem documentation above. The Orchestr
 Connectivity panel only discovers and associates devices from a server that is already running.
 </div>
 
-FlowChem itself ships a companion desktop app,
-[flowchem-qt](https://flowchem.readthedocs.io/en/latest/user-guides/tools.html#flowchem-qt)
-(`pip install flowchem-qt`, then run `flowchem-qt`) used to: editing the server's `config.toml`, starting/stopping the server,
-autodiscovering devices, and viewing live server logs. All from one window, optionally minimized
-to the system tray.
+FlowChem itself ships a companion desktop app, FlowChem Manager
+([flowchem-qt](https://flowchem.readthedocs.io/en/latest/user-guides/tools.html#flowchem-qt)),
+used to edit the server's `config.toml`, start and stop the server, autodiscover devices, and view
+live server logs, all from one window, optionally minimized to the system tray.
+
+The ChemUnited Windows installer installs FlowChem Manager too, unless you untick it (see
+[Install ChemUnited](../wellcome/install.md)). It also has its own Windows installer on the
+[flowchem-qt releases](https://github.com/automatedchemistry/flowchem-qt/releases) page, or you
+can install it with `pip install flowchem-qt` and run `flowchem-qt`.
 
 ## Other protocols: SiLA2 and OPC UA
 

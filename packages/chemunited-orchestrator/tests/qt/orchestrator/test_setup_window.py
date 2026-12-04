@@ -6,6 +6,7 @@ What is tested:
 - duplicate name raises ValueError
 """
 
+import json
 import sys
 import threading
 import zipfile
@@ -18,6 +19,7 @@ from pytestqt.qtbot import QtBot
 from qfluentwidgets import NavigationTreeWidget
 
 import chemunited.setup as chemunited_setup
+from chemunited import bundle
 from chemunited.elements.component.component_parts.svg_layer import SvgLayer
 from chemunited.mcp import McpServiceResult
 from chemunited.orchestrator import project_file as project_file_module
@@ -26,6 +28,7 @@ from chemunited.project.session import ProjectSession
 from chemunited.setup import SetupWindow
 from chemunited.shared.enums import SetupStepMode
 from chemunited.utils.flowchem_listener import FLOWCHEM_SERVERS
+from chemunited.utils.version_check import UpdateAvailable
 from chemunited.windows_launcher import SHORTCUT_NAME, LauncherBuildError
 from chemunited_core.common.enums import ConnectionType
 from chemunited_core.compounds import COMPOUNDS, ChemicalEntity
@@ -66,6 +69,71 @@ def test_create_shortcut_action_hidden_outside_windows(monkeypatch, qtbot: QtBot
     qtbot.addWidget(window)
 
     assert not window.create_shortcut_action.isVisible()
+
+
+def _installed_app(monkeypatch, tmp_path: Path, app_version: str) -> None:
+    """Make this Python look like the Windows installer's."""
+    python_dir = tmp_path / "python"
+    python_dir.mkdir()
+    marker = json.dumps({"app_version": app_version})
+    (python_dir / bundle.MARKER).write_text(marker, encoding="utf-8")
+    monkeypatch.setattr(sys, "prefix", str(python_dir))
+
+
+def test_create_shortcut_action_hidden_in_the_installed_app(
+    monkeypatch, qtbot: QtBot, tmp_path
+):
+    monkeypatch.setattr(chemunited_setup, "IS_WINDOWS", True)
+    _installed_app(monkeypatch, tmp_path, "2026.12.04")
+
+    window = SetupWindow()
+    qtbot.addWidget(window)
+
+    assert not window.create_shortcut_action.isVisible()
+
+
+def test_installed_app_updates_through_the_release_page(
+    monkeypatch, qtbot: QtBot, tmp_path
+):
+    _installed_app(monkeypatch, tmp_path, "2026.12.04")
+    opened: list[str] = []
+    monkeypatch.setattr(chemunited_setup.webbrowser, "open", opened.append)
+    window = SetupWindow()
+    qtbot.addWidget(window)
+
+    assert window._update_nav_item.toolTip() == "ChemUnited 2026.12.04"
+
+    page = "https://github.com/o/r/releases/tag/v2026.12.18"
+    window._on_updates_found(
+        [UpdateAvailable("ChemUnited", "2026.12.04", "2026.12.18", page)]
+    )
+    window._on_update_clicked()
+
+    assert "ChemUnited 2026.12.18 is available" in window._update_nav_item.toolTip()
+    assert window._update_nav_item.isEnabled()
+    assert opened == [page]
+
+
+def test_pip_install_updates_through_pip(monkeypatch, qtbot: QtBot):
+    shown: list[list] = []
+
+    class FakeDialog:
+        def __init__(self, updates, parent=None) -> None:
+            shown.append(updates)
+
+        def exec_(self) -> int:
+            return 0
+
+    monkeypatch.setattr("chemunited.utils.update_dialog.UpdateDialog", FakeDialog)
+    window = SetupWindow()
+    qtbot.addWidget(window)
+    updates = [UpdateAvailable("chemunited-workflow", "0.1.14", "0.1.15")]
+
+    window._on_updates_found(updates)
+    window._on_update_clicked()
+
+    assert "chemunited-workflow  0.1.14 → 0.1.15" in window._update_nav_item.toolTip()
+    assert shown == [updates]
 
 
 class TestAddComponent:

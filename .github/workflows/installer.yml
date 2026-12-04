@@ -1,0 +1,128 @@
+name: Windows installer
+
+# Builds the ChemUnited installer (scripts/build_installer.py), installs it
+# silently together with FlowChem Manager, checks the installed app, and
+# uninstalls both. release-app.yml calls this workflow for vYYYY.MM.DD tags and
+# publishes the installer as the GitHub Release "ChemUnited YYYY.MM.DD".
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      app-version:
+        description: "The app version, the release date (YYYY.MM.DD); empty for a test build"
+        type: string
+        default: ""
+      release:
+        description: "Build a release: check first that it and every package are released"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "installer/**"
+      - "scripts/build_installer.py"
+      - "uv.lock"
+      - "packages/*/pyproject.toml"
+      - ".github/workflows/installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Build and test the Windows installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # A release build compares each package with its release tag.
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Install Inno Setup
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Build the installer
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          $arguments = @()
+          if ($env:APP_VERSION) { $arguments += "--app-version", $env:APP_VERSION }
+          if ($env:RELEASE -eq "true") { $arguments += "--release" }
+          python scripts/build_installer.py @arguments
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install it silently, with FlowChem Manager
+        run: |
+          $setup = Get-Item dist\ChemUnited-*-setup.exe
+          # A folder with a space, like Program Files.
+          $dir = Join-Path $env:RUNNER_TEMP "Chem United"
+          $log = Join-Path $env:RUNNER_TEMP "install.log"
+          $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=`"$dir`" /LOG=`"$log`""
+          $process = Start-Process $setup.FullName -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            Get-Content $log
+            exit $process.ExitCode
+          }
+          "INSTALL_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: Check the installed app
+        env:
+          # The runner has no GPU for QtWebEngine.
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: python scripts/build_installer.py --check "$env:INSTALL_DIR"
+
+      - name: Check FlowChem Manager
+        run: |
+          # FlowChem Manager's AppId, from installer/flowchem-manager.iss in flowchem-qt.
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A5BF5DE6-26AC-4FA1-AFFE-B21878192ED1}_is1"
+          $flowchem = Get-ItemProperty $key -ErrorAction SilentlyContinue
+          if (-not $flowchem) {
+            Get-Content (Join-Path $env:TEMP "FlowChem-Manager-setup.log") -ErrorAction SilentlyContinue
+            Write-Error "The installer didn't install FlowChem Manager"
+            exit 1
+          }
+          "FLOWCHEM_DIR=$($flowchem.InstallLocation)" >> $env:GITHUB_ENV
+          $python = Join-Path $flowchem.InstallLocation "python\python.exe"
+          & $python -I -m flowchem --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "FlowChem Manager $($flowchem.DisplayVersion) works."
+
+      - name: Uninstall both
+        run: |
+          foreach ($dir in $env:INSTALL_DIR, $env:FLOWCHEM_DIR) {
+            $uninstaller = Join-Path $dir "unins000.exe"
+            Start-Process $uninstaller -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          }
+          # Each uninstaller hands over to a copy of itself, so wait for the files to go.
+          foreach ($dir in $env:INSTALL_DIR, $env:FLOWCHEM_DIR) {
+            $python = Join-Path $dir "python"
+            for ($i = 0; $i -lt 60 -and (Test-Path $python); $i++) { Start-Sleep -Seconds 2 }
+            if (Test-Path $python) {
+              Write-Error "Uninstalling left $python behind"
+              exit 1
+            }
+          }
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            dist/ChemUnited-*-setup.exe
+            dist/ChemUnited-*-release-notes.md
+          if-no-files-found: error
