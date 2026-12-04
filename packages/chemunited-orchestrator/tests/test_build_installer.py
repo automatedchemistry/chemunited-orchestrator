@@ -263,11 +263,14 @@ def test_iscc_is_looked_for_in_all_users_installs_first():
         "ProgramFiles": r"C:\Program Files",
         "LOCALAPPDATA": r"C:\Users\me\AppData\Local",
     }
+    # Joined like the script joins them, so that the test also holds on Linux CI,
+    # where the backslashes in these folders aren't separators.
+    iscc = Path("Inno Setup 6", "ISCC.exe")
 
     assert build_installer.iscc_candidates(environ) == [
-        Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
-        Path(r"C:\Program Files\Inno Setup 6\ISCC.exe"),
-        Path(r"C:\Users\me\AppData\Local\Programs\Inno Setup 6\ISCC.exe"),
+        Path(r"C:\Program Files (x86)") / iscc,
+        Path(r"C:\Program Files") / iscc,
+        Path(r"C:\Users\me\AppData\Local") / "Programs" / iscc,
     ]
 
 
