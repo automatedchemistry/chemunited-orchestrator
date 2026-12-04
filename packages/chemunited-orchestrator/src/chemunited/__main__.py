@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -11,6 +12,8 @@ try:
     import PyQt5.QtWebEngineWidgets  # noqa: F401
 except ImportError:
     pass  # Will fail later with better error if Monaco is used
+
+from chemunited.bundle import error_log, leave_install_folder
 
 # Import theme system and initialize before creating QApplication
 from chemunited.setup import SetupWindow
@@ -27,6 +30,26 @@ _APP_ID = "org.chemunited.orchestrator"
 _ICON_PATH = ":/icons/icons/chemunited.ico"
 
 
+def _redirect_windowless_output() -> None:
+    """Give pythonw's missing stdout and stderr somewhere to go.
+
+    Under pythonw.exe (the Start menu shortcut, the Desktop launcher) both are
+    None: tracebacks vanish, and libraries that use them fail, such as uvicorn,
+    which serves the MCP endpoint and calls ``sys.stdout.isatty()``. As
+    ``chemunited-workflow serve`` does, stdout goes nowhere and stderr to a log.
+    """
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        try:
+            log = error_log()
+            log.parent.mkdir(parents=True, exist_ok=True)
+            # Line-buffered, so a traceback is on disk before Qt aborts.
+            sys.stderr = open(log, "a", encoding="utf-8", buffering=1)
+        except OSError:
+            sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
 @click.command()
 @click.argument("project_file", type=click.Path(exists=True), required=False)
 @click.option(
@@ -37,6 +60,11 @@ _ICON_PATH = ":/icons/icons/chemunited.ico"
 )
 def main(project_file: str | None = None, overwrite: bool = False) -> None:
     """Entry point for launching the ChemUnited GUI."""
+    # Resolved before leave_install_folder() changes the working folder.
+    project_path = Path(project_file).resolve() if project_file else None
+    leave_install_folder()
+    _redirect_windowless_output()
+
     if sys.platform == "win32":
         import ctypes
 
@@ -57,8 +85,8 @@ def main(project_file: str | None = None, overwrite: bool = False) -> None:
 
     window = SetupWindow()
     window.show()
-    if project_file:
-        _path = Path(project_file).resolve()
+    if project_path is not None:
+        _path = project_path
         _overwrite = overwrite
         QTimer.singleShot(
             0, lambda: window.orchestrator.open_project(_path, overwrite=_overwrite)

@@ -46,6 +46,12 @@ chemunited-install-launcher = "chemunited.windows_launcher:main"
 compound-lookup = [
     "CoolProp>=7,<8",
 ]
+# Every optional feature. The Windows installer ships this set, because the
+# installed app can't add packages later.
+all = [
+    "chemunited[compound-lookup]",
+    "chemunited-workflow[sila2,opcua]",
+]
 dev = [
     "black>=25.1.0",
     "mypy>=1.19.1",

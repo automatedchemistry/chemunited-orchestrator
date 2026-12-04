@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from click.testing import CliRunner
@@ -93,6 +94,36 @@ def test_silent_requires_tray_mode():
 
     assert result.exit_code == 2
     assert "--silent requires --tray" in result.output
+
+
+def _flags_with(isolated: int) -> SimpleNamespace:
+    values = {
+        name: getattr(sys.flags, name)
+        for name in dir(sys.flags)
+        if not name.startswith("_") and not callable(getattr(sys.flags, name))
+    }
+    return SimpleNamespace(**{**values, "isolated": isolated})
+
+
+@pytest.mark.parametrize(("isolated", "flags"), [(1, ["-I"]), (0, [])])
+def test_silent_relaunch_keeps_isolation(monkeypatch, tmp_path, isolated, flags):
+    pythonw = tmp_path / "pythonw.exe"
+    launched: list[list[str]] = []
+    monkeypatch.setattr(cli, "_pythonw_executable", lambda: pythonw)
+    monkeypatch.setattr(
+        cli.subprocess, "Popen", lambda args, **kwargs: launched.append(args)
+    )
+    monkeypatch.setattr(
+        sys, "argv", ["chemunited-workflow", "serve", "--tray", "--silent"]
+    )
+    monkeypatch.setattr(sys, "flags", _flags_with(isolated))
+
+    result = CliRunner().invoke(cli.main, ["serve", "--tray", "--silent"])
+
+    assert result.exit_code == 0, result.output
+    assert launched == [
+        [str(pythonw), *flags, "-m", "chemunited_workflow.cli", "serve", "--tray"]
+    ]
 
 
 def test_reload_is_incompatible_with_tray_mode():

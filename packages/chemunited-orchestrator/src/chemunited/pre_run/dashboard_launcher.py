@@ -44,6 +44,8 @@ from qfluentwidgets import (
     TransparentPushButton,
 )
 
+from chemunited.bundle import PYTHON_FLAGS, bundled_python, python_command
+
 if TYPE_CHECKING:
     from chemunited.pre_run.pre_run_frame import PreRunFrame
 
@@ -55,6 +57,8 @@ READY_TIMEOUT_S = 30.0
 # Where the server's errors end up: `serve --silent` logs there by itself, and
 # the launcher sends a non-silent server's stderr there too.
 SERVER_LOG = Path.home() / ".chemunited-workflow" / "server.log"
+# What follows the Python executable in the command that starts the server.
+_SERVE = ["-m", "chemunited_workflow.cli", "serve"]
 
 # Loopback requests skip any system proxy: some machines route even
 # http://127.0.0.1 through one, which then refuses it.
@@ -594,15 +598,16 @@ class DashBoardLauncherFrame(QFrame):
         self._update_command_preview()
 
     def _update_command_preview(self) -> None:
-        args = self._build_args()
-        options = args[
-            4:
-        ]  # skip [sys.executable, "-m", "chemunited_workflow.cli", "serve"]
-        exe_name = "chemunited-workflow.exe" if _IS_WINDOWS else "chemunited-workflow"
-        cmd = exe_name + " serve"
-        if options:
-            cmd += " " + _command_line(options)
-        self._command_preview.setText(cmd)
+        python = bundled_python()
+        if python is not None:
+            # The installed app has no chemunited-workflow.exe: its own Python
+            # runs the server, as _build_args() does, but with python.exe so
+            # that the pasted command shows its output in the terminal.
+            program = [str(python), *PYTHON_FLAGS, *_SERVE]
+        else:
+            exe = "chemunited-workflow.exe" if _IS_WINDOWS else "chemunited-workflow"
+            program = [exe, "serve"]
+        self._command_preview.setText(_command_line([*program, *self._serve_options()]))
 
         advertise_on = self._advertise_switch.isChecked()
         token_set = bool(self._token_edit.text().strip())
@@ -737,7 +742,12 @@ class DashBoardLauncherFrame(QFrame):
             )
 
     def _build_args(self) -> list[str]:
-        args = [sys.executable, "-m", "chemunited_workflow.cli", "serve"]
+        """The command that starts the dashboard server with this Python."""
+        return [*python_command(), *_SERVE, *self._serve_options()]
+
+    def _serve_options(self) -> list[str]:
+        """What follows ``serve`` in the command, from the switches above."""
+        args: list[str] = []
         # serve's PROJECT_DIR: the dashboard opens with this project loaded.
         project_dir = self._project_dir()
         if project_dir is not None:

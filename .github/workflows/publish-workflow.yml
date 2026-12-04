@@ -98,6 +98,7 @@ jobs:
               --repo "${{ github.repository }}" \
               --title "$GITHUB_REF_NAME" \
               --generate-notes \
+              --latest=false \
               --verify-tag
           fi
 

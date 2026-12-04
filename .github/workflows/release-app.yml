@@ -1,0 +1,71 @@
+name: Release the app
+
+# A vYYYY.MM.DD tag, or vYYYY.MM.DD.N for another release the same day, releases
+# the Windows installer. installer.yml builds and tests it, after checking that
+# every package is a released version, and this workflow publishes it as the
+# GitHub Release "ChemUnited YYYY.MM.DD", marked Latest.
+#
+# Packages still release to PyPI with their own chemunited-<package>-vX.Y.Z tags
+# (publish-*.yml), and their GitHub Releases aren't marked Latest.
+
+on:
+  push:
+    tags:
+      - "v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]"
+      - "v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9].*"
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Read the app version
+    runs-on: ubuntu-latest
+    outputs:
+      app-version: ${{ steps.version.outputs.app-version }}
+    steps:
+      - id: version
+        run: echo "app-version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  installer:
+    name: Windows installer
+    needs: version
+    uses: ./.github/workflows/installer.yml
+    with:
+      app-version: ${{ needs.version.outputs.app-version }}
+      release: true
+
+  github-release:
+    name: Create the GitHub Release
+    needs: [version, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download the installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/
+
+      - name: Create the release and upload the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.app-version }}
+        run: |
+          # The pip-based script stays on the Latest release as the alternative.
+          assets=("dist/ChemUnited-$VERSION-setup.exe" windows_installer.bat)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --title "ChemUnited $VERSION" \
+              --notes-file "dist/ChemUnited-$VERSION-release-notes.md" \
+              --latest \
+              --verify-tag
+          fi
