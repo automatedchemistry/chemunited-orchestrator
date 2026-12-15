@@ -10,7 +10,6 @@ Sim: InternalEdge.length and diameter are the primary inputs to the
      resistance calculation and the parcel travel-time estimate.
 """
 
-import math
 from dataclasses import dataclass, field
 from typing import Annotated, ClassVar
 
@@ -57,6 +56,18 @@ class PlugFlowMode(ComponentMode):
             "group": GroupParameterCategory.PROPERTY.value,
         },
     )
+    fixed_volume: Annotated[ChemUnitQuantity, ChemQuantityValidator("ul")] = Field(
+        default=ChemUnitQuantity("0 ul"),
+        title="Fixed internal volume (measured)",
+        description=(
+            "Measured internal volume override. If greater than 0, this value "
+            "is used as the component's capacity instead of the geometric "
+            "length/diameter calculation. Leave at 0 to use geometry."
+        ),
+        json_schema_extra={
+            "group": GroupParameterCategory.PROPERTY.value,
+        },
+    )
 
 
 @dataclass
@@ -71,13 +82,14 @@ class PlugFlowComponentData(ComponentData):
     COMPONENT_TYPE: ClassVar[ComponentType] = ComponentType.UTENSIL
     length: ChemUnitQuantity = ChemUnitQuantity("100 mm")
     diameter: ChemUnitQuantity = ChemUnitQuantity("1 mm")
+    fixed_volume: ChemUnitQuantity = ChemUnitQuantity("0 ul")
     content: list[VolumeContentBase] = field(default_factory=list, init=False)
 
     def apply_air_defaults(self) -> None:
         """Fill content with one air segment if the user declared nothing."""
         if self.content:
             return
-        volume = math.pi * (self.diameter_value / 2.0) ** 2 * self.length_value
+        volume = self.capacity
         if volume <= 0.0:
             return
         n_air = (
@@ -97,7 +109,10 @@ class PlugFlowComponentData(ComponentData):
 
     @property
     def capacity(self) -> float:
-        return float(self.length_value * np.pi * self.diameter**2 / 4)  # m**3
+        """capacity in SI (m**3); uses the measured fixed_volume override when set"""
+        if self.fixed_volume_value > 0.0:
+            return self.fixed_volume_value
+        return float(self.length_value * np.pi * self.diameter_value**2 / 4)  # m**3
 
     @property
     def length_value(self) -> float:
@@ -106,6 +121,10 @@ class PlugFlowComponentData(ComponentData):
     @property
     def diameter_value(self) -> float:
         return float(self.diameter.to_base_units().magnitude)
+
+    @property
+    def fixed_volume_value(self) -> float:
+        return float(self.fixed_volume.to_base_units().magnitude)
 
     @override
     def internal_structure(self) -> None:
